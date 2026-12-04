@@ -14,6 +14,7 @@
  * the License.
  */
 
+// Modified for QYN Keyboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import android.app.Activity;
@@ -39,6 +40,7 @@ public class Main extends Activity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdge.applySystemBarPadding(this);
         setContentView(R.layout.main);
         String html = getString(R.string.main_body);
         html += "<p><i>Version: " + getString(R.string.auto_version) + "</i></p>";

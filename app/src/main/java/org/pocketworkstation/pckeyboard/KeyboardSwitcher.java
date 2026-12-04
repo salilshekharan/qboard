@@ -14,6 +14,7 @@
  * the License.
  */
 
+// Modified for QYN Keyboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import android.content.SharedPreferences;
@@ -70,6 +71,8 @@ public class KeyboardSwitcher implements
         R.layout.input_material_light,
         R.layout.input_ics_darker,
         R.layout.input_material_black,
+        R.layout.input_apple_light,
+        R.layout.input_apple_dark,
     };
 
     // Tables which contains resource ids for each character theme color

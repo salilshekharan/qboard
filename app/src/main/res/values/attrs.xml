@@ -15,6 +15,9 @@
 -->
 
 <resources>
+    <!-- Custom drawable state set on function keys (see Keyboard.Key.isFunctionKey). -->
+    <attr name="state_function_key" format="boolean" />
+
 
     <declare-styleable name="LatinKeyboardBaseView">
         <!-- Default KeyboardView style. -->
@@ -36,6 +39,15 @@
 
         <!-- Color to use for key hint labels. -->
         <attr name="keyHintColor" format="color" />
+
+        <!-- Optional label color for keys while pressed (0 = unchanged). -->
+        <attr name="keyPressedTextColor" format="color" />
+
+        <!-- Optional font file under assets/ (e.g. "fonts/Gugi-Regular.ttf") for all key labels. -->
+        <attr name="keyFont" format="string" />
+
+        <!-- Optional background drawable for the key press preview balloon. -->
+        <attr name="keyPreviewBackground" format="reference" />
 
         <!-- Color to use for cursor key labels. -->
         <attr name="keyCursorColor" format="color" />

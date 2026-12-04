@@ -9,5 +9,7 @@
 .DS_Store
 /build
 /captures
-gradle
 .externalNativeBuild
+.cxx
+.vscode
+/app/build

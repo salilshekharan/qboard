@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Apple-style key face: rounded rect with a 1dp bottom shadow and gaps around it. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="@dimen/apple_key_inset_h" android:right="@dimen/apple_key_inset_h"
+          android:top="@dimen/apple_key_shadow_inset_top" android:bottom="@dimen/apple_key_shadow_inset_bottom">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/apple_dark_key_shadow" />
+            <corners android:radius="@dimen/apple_key_radius" />
+        </shape>
+    </item>
+    <item android:left="@dimen/apple_key_inset_h" android:right="@dimen/apple_key_inset_h"
+          android:top="@dimen/apple_key_inset_top" android:bottom="@dimen/apple_key_inset_bottom">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/apple_dark_key_on" />
+            <corners android:radius="@dimen/apple_key_radius" />
+            <padding android:left="@dimen/apple_key_label_pad_h" android:right="@dimen/apple_key_label_pad_h"
+                     android:top="@dimen/apple_key_label_pad_v" android:bottom="@dimen/apple_key_label_pad_v" />
+        </shape>
+    </item>
+</layer-list>

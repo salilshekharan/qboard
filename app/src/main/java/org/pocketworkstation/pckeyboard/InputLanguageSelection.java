@@ -14,6 +14,7 @@
  * the License.
  */
 
+// Modified for QYN Keyboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import java.text.Collator;
@@ -147,6 +148,7 @@ public class InputLanguageSelection extends PreferenceActivity {
     @Override
     protected void onCreate(Bundle icicle) {
         super.onCreate(icicle);
+        EdgeToEdge.applySystemBarPadding(this);
         addPreferencesFromResource(R.xml.language_prefs);
         // Get the settings preferences
         SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);

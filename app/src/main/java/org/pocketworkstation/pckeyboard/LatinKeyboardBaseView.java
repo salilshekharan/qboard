@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+// Modified for QYN Keyboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import android.content.Context;
@@ -180,6 +181,28 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
     private int mKeyTextColor;
     private int mKeyHintColor;
     private int mKeyCursorColor;
+    private int mKeyPressedTextColor = 0;
+    private Drawable mKeyPreviewBackground;
+    /** Typeface for multi-character labels and hints; the theme font if set. */
+    private Typeface mLabelTypeface = Typeface.DEFAULT;
+    private Typeface mHintTypeface = Typeface.DEFAULT_BOLD;
+    private static final java.util.HashMap<String, Typeface> sFontCache =
+            new java.util.HashMap<String, Typeface>();
+
+    /** Loads (and caches) a font bundled under assets/, or null on failure. */
+    static Typeface loadAssetFont(Context context, String path) {
+        synchronized (sFontCache) {
+            if (sFontCache.containsKey(path)) return sFontCache.get(path);
+            Typeface tf = null;
+            try {
+                tf = Typeface.createFromAsset(context.getAssets(), path);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Could not load key font " + path, e);
+            }
+            sFontCache.put(path, tf);
+            return tf;
+        }
+    }
     private boolean mInvertSymbols;
     private boolean mRecolorSymbols;
     private Typeface mKeyTextStyle = Typeface.DEFAULT;
@@ -483,6 +506,7 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
         TypedArray a = context.obtainStyledAttributes(
                 attrs, R.styleable.LatinKeyboardBaseView, defStyle, R.style.LatinKeyboardBaseView);
 
+        Typeface themeFont = null;
         int n = a.getIndexCount();
         for (int i = 0; i < n; i++) {
             int attr = a.getIndex(i);
@@ -505,6 +529,16 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
                 break;
             case R.styleable.LatinKeyboardBaseView_keyHintColor:
                 mKeyHintColor = a.getColor(attr, 0xFFBBBBBB);
+                break;
+            case R.styleable.LatinKeyboardBaseView_keyPressedTextColor:
+                mKeyPressedTextColor = a.getColor(attr, 0);
+                break;
+            case R.styleable.LatinKeyboardBaseView_keyFont:
+                String fontPath = a.getString(attr);
+                if (fontPath != null) themeFont = loadAssetFont(context, fontPath);
+                break;
+            case R.styleable.LatinKeyboardBaseView_keyPreviewBackground:
+                mKeyPreviewBackground = a.getDrawable(attr);
                 break;
             case R.styleable.LatinKeyboardBaseView_keyCursorColor:
                 mKeyCursorColor = a.getColor(attr, 0xFF000000);
@@ -552,6 +586,13 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
             }
         }
 
+        if (themeFont != null) {
+            // keyTextStyle may be parsed before or after keyFont; the font wins.
+            mKeyTextStyle = themeFont;
+            mLabelTypeface = themeFont;
+            mHintTypeface = themeFont;
+        }
+
         final Resources res = getResources();
 
         mShowPreview = false;
@@ -570,7 +611,7 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
         mPaintHint.setAntiAlias(true);
         mPaintHint.setTextAlign(Align.RIGHT);
         mPaintHint.setAlpha(255);
-        mPaintHint.setTypeface(Typeface.DEFAULT_BOLD);
+        mPaintHint.setTypeface(mHintTypeface);
 
         mPadding = new Rect(0, 0, 0, 0);
         mKeyBackground.getPadding(mPadding);
@@ -984,7 +1025,11 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
                 continue;
             }
             keysDrawn++;
-            paint.setColor(key.isCursor ? mKeyCursorColor : mKeyTextColor);
+            if (key.pressed && mKeyPressedTextColor != 0) {
+                paint.setColor(mKeyPressedTextColor);
+            } else {
+                paint.setColor(key.isCursor ? mKeyCursorColor : mKeyTextColor);
+            }
 
             int[] drawableState = key.getCurrentDrawableState();
             keyBackground.setState(drawableState);
@@ -1021,7 +1066,7 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
                 if (label.length() > 1 && key.codes.length < 2) {
                     //Log.i(TAG, "mLabelTextSize=" + mLabelTextSize + " LatinIME.sKeyboardSettings.labelScale=" + LatinIME.sKeyboardSettings.labelScale);
                     labelSize = (int)(mLabelTextSize * mLabelScale);
-                    paint.setTypeface(Typeface.DEFAULT);
+                    paint.setTypeface(mLabelTypeface);
                 } else {
                     labelSize = (int)(mKeyTextSize * mLabelScale);
                     paint.setTypeface(mKeyTextStyle);
@@ -1224,7 +1269,8 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
             mPreviewText.setText(key.getCaseLabel());
             if (key.label.length() > 1 && key.codes.length < 2) {
                 mPreviewText.setTextSize(TypedValue.COMPLEX_UNIT_PX, mKeyTextSize);
-                mPreviewText.setTypeface(Typeface.DEFAULT_BOLD);
+                mPreviewText.setTypeface(mLabelTypeface == Typeface.DEFAULT
+                        ? Typeface.DEFAULT_BOLD : mLabelTypeface);
             } else {
                 mPreviewText.setTextSize(TypedValue.COMPLEX_UNIT_PX, mPreviewTextSizeLarge);
                 mPreviewText.setTypeface(mKeyTextStyle);
@@ -1258,7 +1304,11 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
         // Retrieve and cache the popup keyboard if any.
         boolean hasPopup = (getLongPressKeyboard(key) != null);
         // Set background manually, the StateListDrawable doesn't work.
-        mPreviewText.setBackgroundDrawable(getResources().getDrawable(hasPopup ? R.drawable.keyboard_key_feedback_more_background : R.drawable.keyboard_key_feedback_background));
+        if (mKeyPreviewBackground != null) {
+            mPreviewText.setBackgroundDrawable(mKeyPreviewBackground);
+        } else {
+            mPreviewText.setBackgroundDrawable(getResources().getDrawable(hasPopup ? R.drawable.keyboard_key_feedback_more_background : R.drawable.keyboard_key_feedback_background));
+        }
         popupPreviewX += mOffsetInWindow[0];
         popupPreviewY += mOffsetInWindow[1];
 

@@ -14,6 +14,7 @@
  * the License.
  */
 
+// Modified for QYN Keyboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import org.xmlpull.v1.XmlPullParserException;
@@ -363,6 +364,26 @@ public class Keyboard {
         private final static int[] KEY_STATE_PRESSED = {
             android.R.attr.state_pressed
         };
+
+        // Function keys (Delete, Enter, Tab, arrows, mode switch, ...). Themes that
+        // don't reference R.attr.state_function_key are unaffected by this state.
+        private final static int[] KEY_STATE_FUNCTION = {
+            R.attr.state_function_key
+        };
+
+        private final static int[] KEY_STATE_FUNCTION_PRESSED = {
+            android.R.attr.state_pressed,
+            R.attr.state_function_key
+        };
+
+        /** True for non-character keys, which some themes draw in a different color. */
+        public boolean isFunctionKey() {
+            int code = (codes != null && codes.length > 0) ? codes[0] : 0;
+            // Only special (negative) codes, Enter and Tab count. Character keys such as
+            // space or '.' stay letter-colored even if the layout marks them isModifier.
+            if (code == 0) return false;
+            return code < 0 || code == 10 /* Enter */ || code == 9 /* Tab */;
+        }
 
         /** Create an empty key with no attributes. */
         public Key(Row parent) {
@@ -774,6 +795,8 @@ public class Keyboard {
                     } else {
                         states = KEY_STATE_NORMAL_OFF;
                     }
+                } else if (isFunctionKey()) {
+                    states = pressed ? KEY_STATE_FUNCTION_PRESSED : KEY_STATE_FUNCTION;
                 } else {
                     if (pressed) {
                         states = KEY_STATE_PRESSED;

@@ -14,6 +14,7 @@
  * the License.
  */
 
+// Modified for QYN Keyboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import android.content.Context;
@@ -798,6 +799,18 @@ public class LatinKeyboard extends Keyboard {
                 android.R.attr.state_pressed
         };
 
+        // Same as above plus the state used by themes that style function keys.
+        private final int[] KEY_STATE_FUNCTIONAL_FN_NORMAL = {
+                android.R.attr.state_single,
+                R.attr.state_function_key
+        };
+
+        private final int[] KEY_STATE_FUNCTIONAL_FN_PRESSED = {
+                android.R.attr.state_single,
+                android.R.attr.state_pressed,
+                R.attr.state_function_key
+        };
+
         public LatinKey(Resources res, Keyboard.Row parent, int x, int y,
                 XmlResourceParser parser) {
             super(res, parent, x, y, parser);
@@ -827,6 +840,11 @@ public class LatinKeyboard extends Keyboard {
         @Override
         public int[] getCurrentDrawableState() {
             if (isFunctionalKey()) {
+                // Space keeps the plain functional state so themes using
+                // state_function_key (e.g. Apple) draw it like a letter key.
+                if (isFunctionKey()) {
+                    return pressed ? KEY_STATE_FUNCTIONAL_FN_PRESSED : KEY_STATE_FUNCTIONAL_FN_NORMAL;
+                }
                 if (pressed) {
                     return KEY_STATE_FUNCTIONAL_PRESSED;
                 } else {

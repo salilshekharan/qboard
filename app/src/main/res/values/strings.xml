@@ -19,7 +19,7 @@
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Title for Latin keyboard  -->
-    <string name="english_ime_name">Hacker\'s Keyboard</string>
+    <string name="english_ime_name">QYN Keyboard</string>
     <!-- Title for Latin keyboard settings activity / dialog -->
     <string name="english_ime_settings">Settings for Hacker\'s Keyboard</string>
     <!-- Title for Latin keyboard input options dialog -->
@@ -357,8 +357,12 @@
 	<string name="layout_material_black" translatable="false">Material Black</string>
     <string name="layout_material_dark" translatable="false">Material Dark</string>
     <string name="layout_material_light" translatable="false">Material Light</string>
+    <string name="layout_apple_light" translatable="false">Apple Light</string>
+    <string name="layout_apple_dark" translatable="false">Apple Dark</string>
 
     <string-array name="keyboard_layout_modes" translatable="false">
+        <item>@string/layout_apple_light</item>
+        <item>@string/layout_apple_dark</item>
         <item>@string/layout_ics</item>
         <item>@string/layout_ics_darker</item>
 		<item>@string/layout_material_black</item>
@@ -376,6 +380,8 @@
     above.
     -->
     <string-array name="keyboard_layout_modes_values" translatable="false">
+        <item>8</item>
+        <item>9</item>
         <item>0</item>
         <item>6</item>
         <item>5</item>
@@ -637,14 +643,14 @@
     <string name="main_setup_test">Test</string>
     <string name="main_body"><Data>
       <![CDATA["
-        <h2>Enabling Hacker's Keyboard</h2>
+        <h2>Enabling QYN Keyboard</h2>
         
-        <p><i>Hacker's Keyboard</i> provides a new Android input method. It is <b>disabled by default</b>, and for security reasons Android doesn't allow programs to change input method settings. Please follow the following steps to activate it.<p>
+        <p><i>QYN Keyboard</i> provides a new Android input method. It is <b>disabled by default</b>, and for security reasons Android doesn't allow programs to change input method settings. Please follow the following steps to activate it.<p>
         
         <h3>Add the keyboard to the system's input method list:</h3>
         <blockquote>
           <p>&#8226; Open the system input settings configuration by pressing the <b>Enable Keyboard</b> button above.</p>
-          <p>&#8226; Find <i>Hacker's Keyboard</i> in the input method list, tap the checkmark to switch it on.</p>
+          <p>&#8226; Find <i>QYN Keyboard</i> in the input method list, tap the checkmark to switch it on.</p>
           <p>&#8226; Acknowledge the warning shown by the system. The system always shows this message when enabling a third-party input method.</p>
           <p>&#8226; Press the <i>Back</i> button to return to this page.</p>
         </blockquote>
@@ -652,7 +658,7 @@
         <h3>Choose the currently active input method:</h3>
         <blockquote>
           <p>&#8226; Press the <b>Set input method</b> button above.</p>
-          <p>&#8226; Select <i>Hacker's Keyboard</i> from the list.</p>
+          <p>&#8226; Select <i>QYN Keyboard</i> from the list.</p>
         </blockquote>
 
         <h3>Optional: Select input languages:</h3>

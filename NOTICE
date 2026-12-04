@@ -1,0 +1,29 @@
+QYN Keyboard
+Copyright 2026 QYN Keyboard contributors
+
+This product is a modified version of Hacker's Keyboard
+(https://github.com/klausw/hackerskeyboard), Copyright Klaus Weidner and
+contributors, which is in turn based on the Android Open Source Project
+LatinIME keyboard, Copyright (C) 2008-2010 The Android Open Source Project.
+
+Both are licensed under the Apache License, Version 2.0 (see LICENSE).
+QYN Keyboard is not affiliated with or endorsed by the original authors.
+
+Modifications made in QYN Keyboard (2026) include:
+  - Renamed application and package id (com.qyn.keyboard).
+  - New "Apple Light" / "Apple Dark" iOS-style keyboard themes
+    (rounded keys, function-key coloring, preview balloon, popup styling).
+  - Updated build system (AGP 8, AndroidX) and target SDK 36 compatibility
+    changes (exported components, PendingIntent flags, receiver flags,
+    edge-to-edge insets).
+Modified source files are noted in their headers or via version control
+history.
+
+Bundled font:
+  Gugi (app/src/main/assets/fonts/Gugi-Regular.ttf)
+  Copyright (c) 2017 by TAE System & Typefaces Co.
+  Licensed under the SIL Open Font License, Version 1.1
+  (app/src/main/assets/fonts/Gugi-OFL.txt).
+
+The QYN name and "Q" app icon are the property of their owner and are
+not covered by the Apache License grant above.

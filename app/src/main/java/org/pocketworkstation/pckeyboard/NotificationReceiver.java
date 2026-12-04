@@ -1,3 +1,4 @@
+// Modified for QYN Keyboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import android.content.BroadcastReceiver;
@@ -8,8 +9,8 @@ import android.view.inputmethod.InputMethodManager;
 
 public class NotificationReceiver extends BroadcastReceiver {
     static final String TAG = "PCKeyboard/Notification";
-    static public final String ACTION_SHOW = "org.pocketworkstation.pckeyboard.SHOW";
-    static public final String ACTION_SETTINGS = "org.pocketworkstation.pckeyboard.SETTINGS";
+    static public final String ACTION_SHOW = "com.qyn.keyboard.SHOW";
+    static public final String ACTION_SETTINGS = "com.qyn.keyboard.SETTINGS";
 
     private LatinIME mIME;
 
@@ -31,7 +32,8 @@ public class NotificationReceiver extends BroadcastReceiver {
                 imm.showSoftInputFromInputMethod(mIME.mToken, InputMethodManager.SHOW_FORCED);
             }
         } else if (action.equals(ACTION_SETTINGS)) {
-            context.startActivity(new Intent(mIME, LatinIMESettings.class));
+            context.startActivity(new Intent(mIME, LatinIMESettings.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }
     }
 }

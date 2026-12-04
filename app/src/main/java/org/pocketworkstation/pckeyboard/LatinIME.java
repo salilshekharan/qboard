@@ -14,6 +14,7 @@
  * the License.
  */
 
+// Modified for QYN Keyboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import org.pocketworkstation.pckeyboard.LatinIMEUtil.RingCharBuffer;
@@ -45,8 +46,9 @@ import android.os.SystemClock;
 import android.os.Vibrator;
 import android.preference.PreferenceActivity;
 import android.preference.PreferenceManager;
-import android.support.v4.app.NotificationCompat;
-import android.support.v4.app.NotificationManagerCompat;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -412,7 +414,7 @@ public class LatinIME extends InputMethodService implements
         pFilter.addAction("android.intent.action.PACKAGE_ADDED");
         pFilter.addAction("android.intent.action.PACKAGE_REPLACED");
         pFilter.addAction("android.intent.action.PACKAGE_REMOVED");
-        registerReceiver(mPluginManager, pFilter);
+        ContextCompat.registerReceiver(this, mPluginManager, pFilter, ContextCompat.RECEIVER_EXPORTED);
 
         LatinIMEUtil.GCUtils.getInstance().reset();
         boolean tryGC = true;
@@ -431,7 +433,7 @@ public class LatinIME extends InputMethodService implements
         // register to receive ringer mode changes for silent mode
         IntentFilter filter = new IntentFilter(
                 AudioManager.RINGER_MODE_CHANGED_ACTION);
-        registerReceiver(mReceiver, filter);
+        ContextCompat.registerReceiver(this, mReceiver, filter, ContextCompat.RECEIVER_EXPORTED);
         prefs.registerOnSharedPreferenceChangeListener(this);
         setNotification(mKeyboardNotification);
     }
@@ -489,29 +491,29 @@ public class LatinIME extends InputMethodService implements
             mNotificationReceiver = new NotificationReceiver(this);
             final IntentFilter pFilter = new IntentFilter(NotificationReceiver.ACTION_SHOW);
             pFilter.addAction(NotificationReceiver.ACTION_SETTINGS);
-            registerReceiver(mNotificationReceiver, pFilter);
+            ContextCompat.registerReceiver(this, mNotificationReceiver, pFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
             
-            Intent notificationIntent = new Intent(NotificationReceiver.ACTION_SHOW);
-            PendingIntent contentIntent = PendingIntent.getBroadcast(getApplicationContext(), 1, notificationIntent, 0);
+            Intent notificationIntent = new Intent(NotificationReceiver.ACTION_SHOW).setPackage(getPackageName());
+            PendingIntent contentIntent = PendingIntent.getBroadcast(getApplicationContext(), 1, notificationIntent, PendingIntent.FLAG_IMMUTABLE);
             //PendingIntent contentIntent = PendingIntent.getActivity(this, 0, notificationIntent, 0);
 
-            Intent configIntent = new Intent(NotificationReceiver.ACTION_SETTINGS);
+            Intent configIntent = new Intent(NotificationReceiver.ACTION_SETTINGS).setPackage(getPackageName());
             PendingIntent configPendingIntent =
-                    PendingIntent.getBroadcast(getApplicationContext(), 2, configIntent, 0);
+                    PendingIntent.getBroadcast(getApplicationContext(), 2, configIntent, PendingIntent.FLAG_IMMUTABLE);
 
-            String title = "Show Hacker's Keyboard";
+            String title = "Show " + getString(R.string.english_ime_name);
             String body = "Select this to open the keyboard. Disable in settings.";
 
             NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
-                    .setSmallIcon(R.drawable.icon_hk_notification)
-                    .setColor(0xff220044)
+                    .setSmallIcon(R.drawable.ic_stat_qyn)
+                    .setColor(0xff07070f)
                     .setAutoCancel(false) //Make this notification automatically dismissed when the user touches it -> false.
                     .setTicker(text)
                     .setContentTitle(title)
                     .setContentText(body)
                     .setContentIntent(contentIntent)
                     .setOngoing(true)
-                    .addAction(R.drawable.icon_hk_notification, getString(R.string.notification_action_settings),
+                    .addAction(R.drawable.ic_stat_qyn, getString(R.string.notification_action_settings),
                             configPendingIntent)
                     .setPriority(NotificationCompat.PRIORITY_DEFAULT);
 
@@ -758,6 +760,57 @@ public class LatinIME extends InputMethodService implements
         mJustAddedAutoSpace = false;
     }
     
+    /**
+     * Apps targeting SDK 35+ get an edge-to-edge IME window, so the keyboard would
+     * otherwise extend under the navigation bar / gesture handle. Add the bar height
+     * to the view's own bottom padding; the key background still fills that area.
+     */
+    private void applyNavigationBarInsets(final View inputView) {
+        final int tagKey = R.id.LatinkeyboardBaseView;
+        if (inputView.getTag(tagKey) == null) {
+            inputView.setTag(tagKey, inputView.getPaddingBottom());
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(inputView,
+                    (v, insets) -> {
+                        int base = (Integer) v.getTag(tagKey);
+                        // The IME's own nav strip (back / keyboard switcher) is reported as a
+                        // tappable element and can be taller than the plain navigation bar.
+                        androidx.core.graphics.Insets nav = androidx.core.graphics.Insets.max(
+                                insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()),
+                                insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.tappableElement()));
+                        if (v.getPaddingBottom() != base + nav.bottom) {
+                            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                                    v.getPaddingRight(), base + nav.bottom);
+                        }
+                        return insets;
+                    });
+        }
+        androidx.core.view.ViewCompat.requestApplyInsets(inputView);
+    }
+
+    /**
+     * Themes with a flat color background (e.g. Apple) extend that color into the
+     * navigation bar area below the keyboard so it looks seamless.
+     */
+    private void updateNavigationBarColor(View inputView) {
+        applyNavigationBarInsets(inputView);
+        if (android.os.Build.VERSION.SDK_INT < 21) return;
+        android.app.Dialog dialog = getWindow();
+        if (dialog == null || dialog.getWindow() == null) return;
+        android.graphics.drawable.Drawable bg = inputView.getBackground();
+        if (bg instanceof android.graphics.drawable.ColorDrawable) {
+            int color = ((android.graphics.drawable.ColorDrawable) bg).getColor();
+            dialog.getWindow().setNavigationBarColor(color);
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                View decor = dialog.getWindow().getDecorView();
+                int flags = decor.getSystemUiVisibility();
+                boolean light = android.graphics.Color.luminance(color) > 0.5f;
+                flags = light ? (flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)
+                              : (flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                decor.setSystemUiVisibility(flags);
+            }
+        }
+    }
+
     @Override
     public void onStartInputView(EditorInfo attribute, boolean restarting) {
         sKeyboardSettings.editorPackageName = attribute.packageName;
@@ -772,6 +825,7 @@ public class LatinIME extends InputMethodService implements
         if (inputView == null) {
             return;
         }
+        updateNavigationBarColor(inputView);
 
         if (mRefreshKeyboardRequired) {
             mRefreshKeyboardRequired = false;
@@ -1464,7 +1518,8 @@ public class LatinIME extends InputMethodService implements
             // Input method selector is available as a button in the soft key area, so just launch
             // HK settings directly. This also works around the alert dialog being clipped
             // in Android O.
-            startActivity(new Intent(this, LatinIMESettings.class));
+            startActivity(new Intent(this, LatinIMESettings.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } else {
             // Show an options menu with choices to change input method or open HK settings.
             if (!isShowingOptionDialog()) {
