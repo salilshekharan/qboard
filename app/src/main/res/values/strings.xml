@@ -21,7 +21,7 @@
     <!-- Title for Latin keyboard  -->
     <string name="english_ime_name">QYN Keyboard</string>
     <!-- Title for Latin keyboard settings activity / dialog -->
-    <string name="english_ime_settings">Settings for Hacker\'s Keyboard</string>
+    <string name="english_ime_settings">Settings for QYN Keyboard</string>
     <!-- Title for Latin keyboard input options dialog -->
     <string name="english_ime_input_options">Input options</string>
 
@@ -674,15 +674,15 @@
         </blockquote>
         
         <h2>Additional information</h2>
-        <p>Please refer to the <a href='https://github.com/klausw/hackerskeyboard'>project web page</a> for more information, including the user's guide, issue tracker, and discussion group.</p>
+        <p>Please refer to the <a href='https://github.com/salilshekharan/qyn-keyboard'>project web page</a> for more information, including the user's guide, issue tracker, and discussion group.</p>
       "]]>
     </Data></string>
     <string name="text_test">Test</string>
     <string name="seek_pref_0">0%</string>
     <string name="seek_pref_val">x%</string>
     <string name="seek_pref_max">100%</string>
-    <string name="notification_channel_name">Hacker\'s Keyboard</string>
-    <string name="notification_channel_description">Hacker\'s Keyboard</string>
+    <string name="notification_channel_name">QYN Keyboard</string>
+    <string name="notification_channel_description">QYN Keyboard</string>
     <string name="notification_action_settings">Settings</string>
     <!-- Shown when the mic key is pressed but no voice input keyboard is enabled. -->
     <string name="voice_input_unavailable">No voice input available. Enable a voice typing keyboard (e.g. Google voice typing) in system keyboard settings.</string>

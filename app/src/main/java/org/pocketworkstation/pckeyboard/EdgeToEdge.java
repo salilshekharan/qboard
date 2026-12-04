@@ -25,7 +25,11 @@ final class EdgeToEdge {
         ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            // A visible action bar already sits below the status bar, so only
+            // pad the top when there is none.
+            android.app.ActionBar actionBar = activity.getActionBar();
+            boolean hasActionBar = actionBar != null && actionBar.isShowing();
+            v.setPadding(bars.left, hasActionBar ? 0 : bars.top, bars.right, bars.bottom);
             return insets;
         });
         ViewCompat.requestApplyInsets(content);
