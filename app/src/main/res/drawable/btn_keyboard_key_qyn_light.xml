@@ -1,39 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Apple-style (light) key background state list.
+<!-- QYN-style (light) key background state list.
      Letter keys: bright face. Function keys (state_function_key) and sticky modifiers: gray face.
      Pressed state swaps the two, like iOS. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android"
           xmlns:latin="http://schemas.android.com/apk/res-auto">
     <!-- Locked (caps lock / sticky modifier locked). -->
     <item android:state_active="true" android:state_pressed="true"
-          android:drawable="@drawable/apple_light_fn_key_pressed" />
+          android:drawable="@drawable/qyn_light_fn_key_pressed" />
     <item android:state_active="true"
-          android:drawable="@drawable/apple_light_key_locked" />
+          android:drawable="@drawable/qyn_light_key_locked" />
 
     <!-- Toggle keys (Shift, Ctrl, Alt, Fn ...). -->
     <item android:state_checkable="true" android:state_checked="true" android:state_pressed="true"
-          android:drawable="@drawable/apple_light_fn_key" />
+          android:drawable="@drawable/qyn_light_fn_key" />
     <item android:state_checkable="true" android:state_pressed="true"
-          android:drawable="@drawable/apple_light_fn_key_pressed" />
+          android:drawable="@drawable/qyn_light_fn_key_pressed" />
     <item android:state_checkable="true" android:state_checked="true"
-          android:drawable="@drawable/apple_light_key" />
+          android:drawable="@drawable/qyn_light_key" />
     <item android:state_checkable="true"
-          android:drawable="@drawable/apple_light_fn_key" />
+          android:drawable="@drawable/qyn_light_fn_key" />
 
     <!-- Function keys (Delete, Return, Tab, arrows, ?123 ...). -->
     <item latin:state_function_key="true" android:state_pressed="true"
-          android:drawable="@drawable/apple_light_fn_key_pressed" />
+          android:drawable="@drawable/qyn_light_fn_key_pressed" />
     <item latin:state_function_key="true"
-          android:drawable="@drawable/apple_light_fn_key" />
+          android:drawable="@drawable/qyn_light_fn_key" />
 
     <!-- Empty background keys. -->
     <item android:state_empty="true" android:state_pressed="true"
-          android:drawable="@drawable/apple_light_key_pressed" />
+          android:drawable="@drawable/qyn_light_key_pressed" />
     <item android:state_empty="true"
           android:drawable="@android:color/transparent" />
 
     <!-- Letter keys. -->
     <item android:state_pressed="true"
-          android:drawable="@drawable/apple_light_key_pressed" />
-    <item android:drawable="@drawable/apple_light_key" />
+          android:drawable="@drawable/qyn_light_key_pressed" />
+    <item android:drawable="@drawable/qyn_light_key" />
 </selector>

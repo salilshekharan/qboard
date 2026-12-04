@@ -841,7 +841,7 @@ public class LatinKeyboard extends Keyboard {
         public int[] getCurrentDrawableState() {
             if (isFunctionalKey()) {
                 // Space keeps the plain functional state so themes using
-                // state_function_key (e.g. Apple) draw it like a letter key.
+                // state_function_key (e.g. QYN) draw it like a letter key.
                 if (isFunctionKey()) {
                     return pressed ? KEY_STATE_FUNCTIONAL_FN_PRESSED : KEY_STATE_FUNCTIONAL_FN_NORMAL;
                 }

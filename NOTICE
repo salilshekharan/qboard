@@ -11,8 +11,11 @@ QYN Keyboard is not affiliated with or endorsed by the original authors.
 
 Modifications made in QYN Keyboard (2026) include:
   - Renamed application and package id (com.qyn.keyboard).
-  - New "Apple Light" / "Apple Dark" iOS-style keyboard themes
+  - New "QYN Light" / "QYN Dark" keyboard themes in an iOS-inspired style
     (rounded keys, function-key coloring, preview balloon, popup styling).
+  - Replaced the prebuilt com.google.android.voiceime jar with a
+    source implementation (VoiceInputSwitcher) that hands off to an
+    enabled voice typing keyboard.
   - Updated build system (AGP 8, AndroidX) and target SDK 36 compatibility
     changes (exported components, PendingIntent flags, receiver flags,
     edge-to-edge insets).

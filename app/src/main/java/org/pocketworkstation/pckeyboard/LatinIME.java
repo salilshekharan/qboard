@@ -19,7 +19,6 @@ package org.pocketworkstation.pckeyboard;
 
 import org.pocketworkstation.pckeyboard.LatinIMEUtil.RingCharBuffer;
 
-import com.google.android.voiceime.VoiceRecognitionTrigger;
 
 import org.xmlpull.v1.XmlPullParserException;
 
@@ -287,7 +286,7 @@ public class LatinIME extends InputMethodService implements
     private PluginManager mPluginManager;
     private NotificationReceiver mNotificationReceiver;
 
-    private VoiceRecognitionTrigger mVoiceRecognitionTrigger;
+    private VoiceInputSwitcher mVoiceInput;
 
     public abstract static class WordAlternatives {
         protected CharSequence mChosenWord;
@@ -403,7 +402,7 @@ public class LatinIME extends InputMethodService implements
         mVolDownAction = prefs.getString(PREF_VOL_DOWN, res.getString(R.string.default_vol_down));
         sKeyboardSettings.initPrefs(prefs, res);
 
-        mVoiceRecognitionTrigger = new VoiceRecognitionTrigger(this);
+        mVoiceInput = new VoiceInputSwitcher(this);
         
         updateKeyboardOptions();
 
@@ -788,7 +787,7 @@ public class LatinIME extends InputMethodService implements
     }
 
     /**
-     * Themes with a flat color background (e.g. Apple) extend that color into the
+     * Themes with a flat color background (e.g. QYN) extend that color into the
      * navigation bar area below the keyboard so it looks seamless.
      */
     private void updateNavigationBarColor(View inputView) {
@@ -853,9 +852,6 @@ public class LatinIME extends InputMethodService implements
         mEnableVoiceButton = shouldShowVoiceButton(attribute);
         final boolean enableVoiceButton = mEnableVoiceButton && mEnableVoice;
 
-        if (mVoiceRecognitionTrigger != null) {
-            mVoiceRecognitionTrigger.onStartInputView();
-        }
         
         mInputTypeNoAutoCorrect = false;
         mPredictionOnForMode = false;
@@ -2062,9 +2058,7 @@ public class LatinIME extends InputMethodService implements
             toggleLanguage(false, false);
             break;
         case LatinKeyboardView.KEYCODE_VOICE:
-            if (mVoiceRecognitionTrigger.isInstalled()) {
-                mVoiceRecognitionTrigger.startVoiceRecognition();
-            }
+            mVoiceInput.startVoiceInput();
             //startListening(false /* was a button press, was not a swipe */);
             break;
         case 9 /* Tab */:

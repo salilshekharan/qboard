@@ -71,8 +71,8 @@ public class KeyboardSwitcher implements
         R.layout.input_material_light,
         R.layout.input_ics_darker,
         R.layout.input_material_black,
-        R.layout.input_apple_light,
-        R.layout.input_apple_dark,
+        R.layout.input_qyn_light,
+        R.layout.input_qyn_dark,
     };
 
     // Tables which contains resource ids for each character theme color

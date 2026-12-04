@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Apple-style popup key: selected key is an accent-blue rounded rect. -->
+<!-- QYN-style popup key: selected key is an accent-blue rounded rect. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_pressed="true">
         <inset android:insetLeft="1dp" android:insetRight="1dp" android:insetTop="1dp" android:insetBottom="1dp">
             <shape android:shape="rectangle">
-                <solid android:color="@color/apple_accent" />
+                <solid android:color="@color/qyn_accent" />
                 <corners android:radius="6dp" />
             </shape>
         </inset>
