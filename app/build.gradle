@@ -1,5 +1,13 @@
 apply plugin: 'com.android.application'
 
+// Release signing: reads keystore.properties from the project root (never
+// committed). Expected keys: storeFile, storePassword, keyAlias, keyPassword.
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
 android {
     namespace 'org.pocketworkstation.pckeyboard'
     compileSdk 36
@@ -17,12 +25,28 @@ android {
             }
         }
     }
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            // Signed with the debug key so the APK can be sideloaded directly.
-            signingConfig signingConfigs.debug
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            } else {
+                // No release key configured: fall back to the debug key so local
+                // release builds still install. Never publish these APKs.
+                logger.warn('keystore.properties not found - release APK will be debug-signed')
+                signingConfig signingConfigs.debug
+            }
         }
     }
     compileOptions {
