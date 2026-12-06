@@ -14,12 +14,13 @@
  * the License.
  */
 
-// Modified for QYN Keyboard (2026); see NOTICE.
+// Modified for Qboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import java.util.HashMap;
 import java.util.Map;
 
+import android.Manifest;
 import android.app.Dialog;
 import android.app.backup.BackupManager;
 import android.content.DialogInterface;
@@ -28,6 +29,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.content.res.Resources;
+import android.os.Build;
 import android.os.Bundle;
 import android.preference.CheckBoxPreference;
 import android.preference.ListPreference;
@@ -37,6 +39,7 @@ import android.preference.PreferenceGroup;
 import android.text.AutoText;
 import android.text.InputType;
 import android.util.Log;
+import android.widget.Toast;
 
 public class LatinIMESettings extends PreferenceActivity
         implements SharedPreferences.OnSharedPreferenceChangeListener,
@@ -87,6 +90,49 @@ public class LatinIMESettings extends PreferenceActivity
 
         mVoiceModeOff = getString(R.string.voice_mode_off);
         mVoiceOn = !(prefs.getString(VOICE_SETTINGS_KEY, mVoiceModeOff).equals(mVoiceModeOff));
+
+        // QYN: contact-name suggestions are opt-in and need the contacts permission.
+        mContactSuggestions = (CheckBoxPreference) findPreference(LatinIME.PREF_CONTACT_SUGGESTIONS);
+        if (mContactSuggestions != null) {
+            mContactSuggestions.setOnPreferenceChangeListener(
+                    new Preference.OnPreferenceChangeListener() {
+                public boolean onPreferenceChange(Preference preference, Object newValue) {
+                    if (Boolean.TRUE.equals(newValue) && !hasContactsPermission()) {
+                        requestPermissions(new String[] { Manifest.permission.READ_CONTACTS },
+                                REQUEST_CONTACTS);
+                    }
+                    return true;
+                }
+            });
+            if (mContactSuggestions.isChecked() && !hasContactsPermission()) {
+                mContactSuggestions.setChecked(false);
+            }
+        }
+    }
+
+    private static final int REQUEST_CONTACTS = 1;
+    private CheckBoxPreference mContactSuggestions;
+
+    private boolean hasContactsPermission() {
+        return Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.READ_CONTACTS)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+            int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_CONTACTS || mContactSuggestions == null) return;
+        boolean granted = grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (!granted) {
+            mContactSuggestions.setChecked(false);
+            Toast.makeText(this, R.string.contact_permission_denied, Toast.LENGTH_SHORT).show();
+        } else {
+            // Nudge the keyboard to load contacts now.
+            getPreferenceManager().getSharedPreferences().edit()
+                    .putLong(LatinIME.PREF_CONTACTS_GRANTED_AT, System.currentTimeMillis()).apply();
+        }
     }
 
     @Override

@@ -1,4 +1,4 @@
-// Modified for QYN Keyboard (2026); see NOTICE.
+// Modified for Qboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import android.content.BroadcastReceiver;

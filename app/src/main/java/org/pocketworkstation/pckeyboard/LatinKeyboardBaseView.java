@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modified for QYN Keyboard (2026); see NOTICE.
+// Modified for Qboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import android.content.Context;
@@ -309,6 +309,18 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
             0, 0, 0, 1.f, 0, // Alpha
     };
     private final ColorMatrixColorFilter mInvertingColorFilter = new ColorMatrixColorFilter(INVERTING_MATRIX);
+
+    // QYN: high-visibility settings key (amber badge, dark gear) on every theme/layout.
+    private static final int SETTINGS_BADGE_COLOR = 0xFFFFA000;
+    private static final int SETTINGS_GEAR_COLOR = 0xFF1C1C1E;
+    private final ColorFilter mSettingsIconFilter =
+            new PorterDuffColorFilter(SETTINGS_GEAR_COLOR, PorterDuff.Mode.SRC_ATOP);
+    private final Paint mSettingsBadgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private Drawable mSettingsGearIcon;
+    {
+        mSettingsBadgePaint.setColor(SETTINGS_BADGE_COLOR);
+        mSettingsBadgePaint.setStyle(Paint.Style.FILL);
+    }
 
     private final UIHandler mHandler = new UIHandler();
 
@@ -1140,13 +1152,30 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
                 shouldDrawIcon = shouldDrawLabelAndIcon(key);
             }
             Drawable icon = key.icon;
+            if (icon != null && shouldDrawIcon && isSettingsKey(key)) {
+                if (mSettingsGearIcon == null) {
+                    mSettingsGearIcon = getResources().getDrawable(R.drawable.qyn_ic_settings);
+                }
+                icon = mSettingsGearIcon;
+            }
             if (icon != null && shouldDrawIcon) {
                 // Special handing for the upper-right number hint icons
                 final int drawableWidth;
                 final int drawableHeight;
                 final int drawableX;
                 final int drawableY;
-                if (shouldDrawIconFully(key)) {
+                final boolean isSettingsKey = isSettingsKey(key);
+                // QYN: settings key gets a large amber badge so new users can find it.
+                final float badgeCx = key.width / 2f;
+                final float badgeCy = key.height / 2f;
+                final float badgeR = Math.max(1f, Math.min(key.width, key.height) * 0.40f);
+                if (isSettingsKey) {
+                    final int size = Math.round(badgeR * 1.3f);
+                    drawableWidth = size;
+                    drawableHeight = size;
+                    drawableX = Math.round(badgeCx - size / 2f);
+                    drawableY = Math.round(badgeCy - size / 2f);
+                } else if (shouldDrawIconFully(key)) {
                     drawableWidth = key.width;
                     drawableHeight = key.height;
                     drawableX = 0;
@@ -1157,10 +1186,17 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
                     drawableX = (key.width + padding.left - padding.right - drawableWidth) / 2;
                     drawableY = (key.height + padding.top - padding.bottom - drawableHeight) / 2;
                 }
+                if (isSettingsKey) {
+                    canvas.drawCircle(badgeCx, badgeCy, badgeR, mSettingsBadgePaint);
+                }
                 canvas.translate(drawableX, drawableY);
                 icon.setBounds(0, 0, drawableWidth, drawableHeight);
 
-                if (iconColorFilter != null) {
+                if (isSettingsKey) {
+                    icon.setColorFilter(mSettingsIconFilter);
+                    icon.draw(canvas);
+                    icon.setColorFilter(null);
+                } else if (iconColorFilter != null) {
                     // Re-color the icon to match the theme, and draw a shadow for it manually.
                     //
                     // This doesn't seem to look quite right, possibly a problem with using
@@ -1187,6 +1223,9 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
                     icon.draw(canvas);                    
                 }
                 canvas.translate(-drawableX, -drawableY);
+            }
+            if (isShiftWithSettings(key)) {
+                drawShiftSettingsHint(canvas, key);
             }
             canvas.translate(-key.x - kbdPaddingLeft, -key.y - kbdPaddingTop);
         }
@@ -1561,6 +1600,41 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
 
         invalidateAllKeys();
         return true;
+    }
+
+    private boolean isShiftWithSettings(Key key) {
+        return key.codes != null && key.codes.length > 0
+                && key.codes[0] == Keyboard.KEYCODE_SHIFT
+                && mKeyboard instanceof LatinKeyboard
+                && ((LatinKeyboard) mKeyboard).hasSettingsOnShift();
+    }
+
+    /** QYN: small amber gear in the Shift key's top-right corner (long-press = settings). */
+    private void drawShiftSettingsHint(Canvas canvas, Key key) {
+        if (mSettingsGearIcon == null) {
+            mSettingsGearIcon = getResources().getDrawable(R.drawable.qyn_ic_settings);
+        }
+        final float r = Math.max(1f, Math.min(key.width, key.height) * 0.17f);
+        final float inset = Math.min(key.width, key.height) * 0.08f;
+        final float cx = key.width - inset - r;
+        final float cy = inset + r;
+        canvas.drawCircle(cx, cy, r, mSettingsBadgePaint);
+        final int size = Math.round(r * 1.4f);
+        final int left = Math.round(cx - size / 2f);
+        final int top = Math.round(cy - size / 2f);
+        mSettingsGearIcon.setBounds(left, top, left + size, top + size);
+        mSettingsGearIcon.setColorFilter(mSettingsIconFilter);
+        mSettingsGearIcon.draw(canvas);
+        mSettingsGearIcon.setColorFilter(null);
+    }
+
+    /** QYN: theme colours for the Q Bar. */
+    public int getKeyTextColor() { return mKeyTextColor; }
+    public int getKeyHintColor() { return mKeyHintColor; }
+
+    private static boolean isSettingsKey(Key key) {
+        return key.codes != null && key.codes.length > 0
+                && key.codes[0] == LatinKeyboardView.KEYCODE_OPTIONS;
     }
 
     private boolean shouldDrawIconFully(Key key) {

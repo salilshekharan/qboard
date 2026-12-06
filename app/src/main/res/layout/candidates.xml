@@ -18,21 +18,25 @@
 */
 -->
 
-<LinearLayout
+<!-- QYN: Q Bar = Q button + (suggestions | context toolbar). See QBarView. -->
+<org.pocketworkstation.pckeyboard.QBarView
         xmlns:android="http://schemas.android.com/apk/res/android"
         android:orientation="horizontal"
         android:layout_width="match_parent"
         android:layout_height="@dimen/candidate_strip_height"
         android:background="@drawable/keyboard_suggest_strip"
         >
-
-    <org.pocketworkstation.pckeyboard.CandidateView
-        android:id="@+id/candidates"
-        android:layout_width="wrap_content"
-        android:layout_height="@dimen/candidate_strip_height"
-        android:layout_weight="1"
-        android:fadingEdge="horizontal"
-        android:fadingEdgeLength="@dimen/candidate_strip_fading_edge_length"
-        />
-        
-</LinearLayout>
+    <FrameLayout
+        android:id="@+id/qbar_content"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+        <org.pocketworkstation.pckeyboard.CandidateView
+            android:id="@+id/candidates"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/candidate_strip_height"
+            android:fadingEdge="horizontal"
+            android:fadingEdgeLength="@dimen/candidate_strip_fading_edge_length"
+            />
+    </FrameLayout>
+</org.pocketworkstation.pckeyboard.QBarView>

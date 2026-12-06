@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+// Modified for Qboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import android.content.ContentResolver;
@@ -90,6 +91,8 @@ public class ContactsDictionary extends ExpandableDictionary {
             }
         } catch(IllegalStateException e) {
             Log.e(TAG, "Contacts DB is having problems");
+        } catch(SecurityException e) {
+            Log.w(TAG, "No contacts permission");
         }
         mLastLoadedContacts = SystemClock.uptimeMillis();
     }

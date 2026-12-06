@@ -14,7 +14,7 @@
  * the License.
  */
 
-// Modified for QYN Keyboard (2026); see NOTICE.
+// Modified for Qboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import org.pocketworkstation.pckeyboard.LatinIMEUtil.RingCharBuffer;
@@ -87,7 +87,8 @@ import java.util.regex.Matcher;
 public class LatinIME extends InputMethodService implements
         ComposeSequencing,
         LatinKeyboardBaseView.OnKeyboardActionListener,
-        SharedPreferences.OnSharedPreferenceChangeListener {
+        SharedPreferences.OnSharedPreferenceChangeListener,
+        QBarView.Host {
     private static final String TAG = "PCKeyboardIME";
     private static final String NOTIFICATION_CHANNEL_ID = "PCKeyboard";
     private static final int NOTIFICATION_ONGOING_ID = 1001;
@@ -102,8 +103,8 @@ public class LatinIME extends InputMethodService implements
     private static final String PREF_QUICK_FIXES = "quick_fixes";
     private static final String PREF_SHOW_SUGGESTIONS = "show_suggestions";
     private static final String PREF_AUTO_COMPLETE = "auto_complete";
-    // private static final String PREF_BIGRAM_SUGGESTIONS =
-    // "bigram_suggestion";
+    // QYN: next-word prediction (built-in dictionary bigrams + learned pairs).
+    static final String PREF_NEXT_WORD_PREDICTION = "next_word_prediction";
     private static final String PREF_VOICE_MODE = "voice_mode";
 
     // The private IME option used to indicate that no microphone should be
@@ -155,6 +156,8 @@ public class LatinIME extends InputMethodService implements
 
     // private LatinKeyboardView mInputView;
     private LinearLayout mCandidateViewContainer;
+    // QYN: the Q Bar (suggestions + context toolbar); same view as mCandidateViewContainer.
+    private QBarView mQBar;
     private CandidateView mCandidateView;
     private Suggest mSuggest;
     private CompletionInfo[] mCompletions;
@@ -165,7 +168,10 @@ public class LatinIME extends InputMethodService implements
 
     private UserDictionary mUserDictionary;
     private UserBigramDictionary mUserBigramDictionary;
-    //private ContactsDictionary mContactsDictionary;
+    // QYN: opt-in contact-name suggestions.
+    private ContactsDictionary mContactsDictionary;
+    static final String PREF_CONTACT_SUGGESTIONS = "contact_suggestions";
+    static final String PREF_CONTACTS_GRANTED_AT = "contacts_granted_at";
     private AutoDictionary mAutoDictionary;
 
     private Resources mResources;
@@ -188,8 +194,10 @@ public class LatinIME extends InputMethodService implements
     private boolean mJustAddedAutoSpace;
     private boolean mAutoCorrectEnabled;
     private boolean mReCorrectionEnabled;
-    // Bigram Suggestion is disabled in this version.
-    private final boolean mBigramSuggestionEnabled = false;
+    // QYN: bigram (next-word) suggestions, controlled by PREF_NEXT_WORD_PREDICTION.
+    private boolean mBigramSuggestionEnabled = true;
+    // QYN: true while the suggestion strip shows next-word predictions.
+    private boolean mShowingPredictions;
     private boolean mAutoCorrectOn;
     // TODO move this state variable outside LatinIME
     private boolean mModCtrl;
@@ -252,6 +260,8 @@ public class LatinIME extends InputMethodService implements
 
     // Modifier keys state
     private ModifierKeyState mShiftKeyState = new ModifierKeyState();
+    // QYN: set when Shift is long-pressed (settings bubble), cleared on Shift press/release.
+    private boolean mShiftLongPressed;
     private ModifierKeyState mSymbolKeyState = new ModifierKeyState();
     private ModifierKeyState mCtrlKeyState = new ModifierKeyState();
     private ModifierKeyState mAltKeyState = new ModifierKeyState();
@@ -558,7 +568,9 @@ public class LatinIME extends InputMethodService implements
      * @return returns array of dictionary resource ids
      */
     /* package */static int[] getDictionary(Resources res) {
-        String packageName = LatinIME.class.getPackage().getName();
+        // QYN: resources live under the applicationId (com.qyn.keyboard), not the
+        // Java package name, so ask the resource table for the right package.
+        String packageName = res.getResourcePackageName(R.xml.dictionary);
         XmlResourceParser xrp = res.getXml(R.xml.dictionary);
         ArrayList<Integer> dictionaries = new ArrayList<Integer>();
 
@@ -616,10 +628,6 @@ public class LatinIME extends InputMethodService implements
         if (mUserDictionary != null)
             mUserDictionary.close();
         mUserDictionary = new UserDictionary(this, mInputLocale);
-        //if (mContactsDictionary == null) {
-        //    mContactsDictionary = new ContactsDictionary(this,
-        //            Suggest.DIC_CONTACTS);
-        //}
         if (mAutoDictionary != null) {
             mAutoDictionary.close();
         }
@@ -632,7 +640,7 @@ public class LatinIME extends InputMethodService implements
                 mInputLocale, Suggest.DIC_USER);
         mSuggest.setUserBigramDictionary(mUserBigramDictionary);
         mSuggest.setUserDictionary(mUserDictionary);
-        //mSuggest.setContactsDictionary(mContactsDictionary);
+        updateContactsDictionary();
         mSuggest.setAutoDictionary(mAutoDictionary);
         updateCorrectionMode();
         mWordSeparators = mResources.getString(R.string.word_separators);
@@ -649,9 +657,10 @@ public class LatinIME extends InputMethodService implements
         if (mUserDictionary != null) {
             mUserDictionary.close();
         }
-        //if (mContactsDictionary != null) {
-        //    mContactsDictionary.close();
-        //}
+        if (mContactsDictionary != null) {
+            mContactsDictionary.close();
+            mContactsDictionary = null;
+        }
         unregisterReceiver(mReceiver);
         unregisterReceiver(mPluginManager);
         if (mNotificationReceiver != null) {
@@ -733,6 +742,9 @@ public class LatinIME extends InputMethodService implements
             .findViewById(R.id.candidates);
             mCandidateView.setPadding(0, 0, 0, 0);
             mCandidateView.setService(this);
+            mQBar = (QBarView) mCandidateViewContainer;
+            mQBar.setHost(this);
+            refreshQBar(getCurrentInputEditorInfo());
             setCandidatesView(mCandidateViewContainer);
         }
         return mCandidateViewContainer;
@@ -946,6 +958,7 @@ public class LatinIME extends InputMethodService implements
         updateShiftKeyState(attribute);
 
         mPredictionOnPref = (mCorrectionMode > 0 || mShowSuggestions);
+        refreshQBar(attribute);
         setCandidatesViewShownInternal(isCandidateStripVisible()
                 || mCompletionOn, false /* needsInputViewShown */);
         updateSuggestions();
@@ -1175,7 +1188,7 @@ public class LatinIME extends InputMethodService implements
         boolean visible = shown
         && onEvaluateInputViewShown()
         && mKeyboardSwitcher.getInputView() != null
-        && isPredictionOn()
+        && isCandidateStripVisible()
         && (needsInputViewShown
                 ? mKeyboardSwitcher.getInputView().isShown()
                         : true);
@@ -1191,6 +1204,33 @@ public class LatinIME extends InputMethodService implements
             }
         }
         super.setCandidatesViewShown(visible);
+        if (visible) {
+            ensureCandidatesAreaVisible();
+            // The framework may re-hide the area while the window is being shown.
+            mHandler.postDelayed(new Runnable() {
+                public void run() {
+                    ensureCandidatesAreaVisible();
+                }
+            }, 100);
+        }
+    }
+
+    /**
+     * QYN: on some devices (seen on Samsung Android 17) the framework leaves the
+     * IME's "fullscreen area" (which holds the candidates frame) INVISIBLE even when
+     * the keyboard is not in fullscreen mode, so the suggestion strip never shows.
+     * Make the candidate strip's ancestors visible again in that case.
+     */
+    private void ensureCandidatesAreaVisible() {
+        if (mCandidateViewContainer == null || isFullscreenMode()) return;
+        ViewParent p = mCandidateViewContainer.getParent();
+        while (p instanceof View) {
+            View v = (View) p;
+            if (v.getVisibility() == View.INVISIBLE) {
+                v.setVisibility(View.VISIBLE);
+            }
+            p = v.getParent();
+        }
     }
 
     @Override
@@ -2047,6 +2087,14 @@ public class LatinIME extends InputMethodService implements
         case LatinKeyboardView.KEYCODE_OPTIONS_LONGPRESS:
             onOptionKeyLongPressed();
             break;
+        case LatinKeyboardView.KEYCODE_TOGGLE_AUTOCORRECT:
+            toggleAutocorrect();
+            break;
+        case LatinKeyboardView.KEYCODE_SHIFT_LONGPRESS:
+            // QYN: Shift was long-pressed (settings bubble shown). When Shift is
+            // released, restore the previous shift state instead of toggling it.
+            mShiftLongPressed = true;
+            break;
         case LatinKeyboardView.KEYCODE_COMPOSE:
             mComposeMode = !mComposeMode;
             mComposeBuffer.clear();
@@ -2507,7 +2555,8 @@ public class LatinIME extends InputMethodService implements
     }
 
     private boolean isCandidateStripVisible() {
-        return isPredictionOn();
+        // QYN: the Q Bar stays visible even where suggestions are off (e.g. passwords).
+        return isPredictionOn() || sKeyboardSettings.qbarEnabled;
     }
 
     private void switchToKeyboardView() {
@@ -2545,6 +2594,19 @@ public class LatinIME extends InputMethodService implements
             mCandidateView.setSuggestions(suggestions, completions,
                     typedWordValid, haveMinimalSuggestion);
         }
+        // QYN: Q Bar shows the toolbar whenever there is nothing useful to suggest.
+        if (mQBar != null && mQBar.isQBarEnabled()) {
+            boolean nothing = suggestions == null || suggestions.isEmpty()
+                    || suggestions == mSuggestPuncList;
+            if (nothing) {
+                if (!mQBar.isShowingEmoji()) {
+                    refreshQBarItems();
+                    mQBar.showToolbar();
+                }
+            } else {
+                mQBar.showSuggestions();
+            }
+        }
     }
 
     private void updateSuggestions() {
@@ -2578,6 +2640,7 @@ public class LatinIME extends InputMethodService implements
     }
 
     private void showSuggestions(WordComposer word) {
+        mShowingPredictions = false;
         // long startTime = System.currentTimeMillis(); // TIME MEASUREMENT!
         // TODO Maybe need better way of retrieving previous word
         CharSequence prevWord = EditingUtil.getPreviousWord(
@@ -2687,11 +2750,15 @@ public class LatinIME extends InputMethodService implements
         mJustAccepted = true;
         pickSuggestion(suggestion, correcting);
         // Add the word to the auto dictionary if it's not a known word
-        if (index == 0) {
+        if (mShowingPredictions) {
+            // QYN: learn the word pair the user picked from predictions.
+            addToBigramDictionary(suggestion, 1);
+        } else if (index == 0) {
             addToDictionaries(suggestion, AutoDictionary.FREQUENCY_FOR_PICKED);
         } else {
             addToBigramDictionary(suggestion, 1);
         }
+        mShowingPredictions = false;
         TextEntryState.acceptedSuggestion(mComposing.toString(), suggestion);
         // Follow it with a space
         if (mAutoSpace && !correcting) {
@@ -2834,8 +2901,301 @@ public class LatinIME extends InputMethodService implements
         }
     }
 
+    private static final int MAX_PREDICTIONS = 5;
+
+    // ---- QYN: Q Bar ----------------------------------------------------------------
+
+    private static final String PREF_RECENT_EMOJI = "qbar_recent_emoji";
+    private static final int MAX_RECENT_EMOJI = 16;
+    private static final String[] POPULAR_EMOJI = {
+        // smileys
+        "\uD83D\uDE02", "\uD83D\uDE0A", "\uD83D\uDE0D", "\uD83E\uDD23", "\uD83D\uDE05",
+        "\uD83D\uDE09", "\uD83D\uDE0E", "\uD83E\uDD14", "\uD83D\uDE22", "\uD83D\uDE2D",
+        "\uD83D\uDE21", "\uD83D\uDE31", "\uD83D\uDE34", "\uD83E\uDD70", "\uD83D\uDE18",
+        "\uD83D\uDE07", "\uD83D\uDE43", "\uD83D\uDE44", "\uD83D\uDE2C", "\uD83E\uDD72",
+        "\uD83E\uDD7A", "\uD83D\uDE33", "\uD83E\uDD2F", "\uD83E\uDD73", "\uD83D\uDE37",
+        "\uD83E\uDD12", "\uD83E\uDD2E", "\uD83D\uDE08", "\uD83D\uDC80", "\uD83D\uDCA9",
+        // gestures & people
+        "\uD83D\uDC4D", "\uD83D\uDC4E", "\uD83D\uDC4C", "\u270C\uFE0F", "\uD83E\uDD1E",
+        "\uD83D\uDC4F", "\uD83D\uDE4C", "\uD83D\uDE4F", "\uD83E\uDD1D", "\uD83D\uDCAA",
+        "\uD83D\uDC4B", "\uD83E\uDD19", "\uD83D\uDC40", "\uD83E\uDD37", "\uD83E\uDD26",
+        // hearts & symbols
+        "\u2764\uFE0F", "\uD83E\uDDE1", "\uD83D\uDC9B", "\uD83D\uDC9A", "\uD83D\uDC99",
+        "\uD83D\uDC9C", "\uD83D\uDDA4", "\uD83D\uDC94", "\uD83D\uDC95", "\uD83D\uDC96",
+        "\uD83D\uDD25", "\u2728", "\u2B50", "\uD83C\uDF1F", "\uD83D\uDCAF",
+        "\u2705", "\u274C", "\u26A0\uFE0F", "\u2753", "\u2757",
+        "\uD83C\uDF89", "\uD83C\uDF8A", "\uD83C\uDF81", "\uD83C\uDF82", "\uD83C\uDF88",
+        // nature & weather
+        "\u2600\uFE0F", "\uD83C\uDF19", "\u2601\uFE0F", "\uD83C\uDF27\uFE0F", "\u26A1",
+        "\u2744\uFE0F", "\uD83C\uDF08", "\uD83C\uDF39", "\uD83C\uDF3B", "\uD83C\uDF34",
+        "\uD83D\uDC36", "\uD83D\uDC31", "\uD83D\uDC3C", "\uD83E\uDD8B", "\uD83D\uDC1D",
+        // food & drink
+        "\u2615", "\uD83C\uDF75", "\uD83C\uDF7A", "\uD83C\uDF77", "\uD83C\uDF55",
+        "\uD83C\uDF54", "\uD83C\uDF5F", "\uD83C\uDF70", "\uD83C\uDF69", "\uD83C\uDF4E",
+        // activity, travel, objects
+        "\u26BD", "\uD83C\uDFCF", "\uD83C\uDFC6", "\uD83C\uDFAE", "\uD83C\uDFB5",
+        "\uD83C\uDFAC", "\uD83D\uDCF7", "\u2708\uFE0F", "\uD83D\uDE97", "\uD83C\uDFE0",
+        "\uD83D\uDCBB", "\uD83D\uDCF1", "\uD83D\uDCA1", "\uD83D\uDCB0", "\uD83D\uDCC5",
+        "\u23F0", "\uD83D\uDCCC", "\uD83D\uDCDD", "\uD83D\uDD12", "\uD83D\uDE80"
+    };
+    private static final String[] MEDIA_PACKAGES = {
+        "com.spotify.music", "com.google.android.apps.youtube.music", "com.google.android.youtube",
+        "com.apple.android.music", "com.amazon.mp3", "com.soundcloud.android",
+        "com.jio.media.jiobeats", "com.gaana", "com.bsbportal.music", "deezer.android.app",
+        "com.aspiro.tidal", "com.pandora.android"
+    };
+    private static final String[] CHAT_PACKAGES = {
+        "com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "org.thoughtcrime.securesms",
+        "com.google.android.apps.messaging", "com.samsung.android.messaging",
+        "com.facebook.orca", "com.instagram.android", "com.discord", "com.Slack",
+        "com.snapchat.android", "com.microsoft.teams"
+    };
+    private static final String[] TERMINAL_PACKAGES = {
+        "com.termux", "org.connectbot", "com.sonelli.juicessh", "jackpal.androidterm",
+        "com.server.auditor.ssh.client"
+    };
+
+    private static boolean inList(String pkg, String[] list) {
+        if (pkg == null) return false;
+        for (String p : list) if (p.equals(pkg)) return true;
+        return false;
+    }
+
+    /** Re-apply enabled state, theme colours and toolbar items. */
+    private void refreshQBar(EditorInfo attr) {
+        if (mQBar == null) return;
+        mQBar.setQBarEnabled(sKeyboardSettings.qbarEnabled);
+        LatinKeyboardView kv = mKeyboardSwitcher != null ? mKeyboardSwitcher.getInputView() : null;
+        if (kv != null) {
+            int fg = kv.getKeyTextColor();
+            int bg;
+            android.graphics.drawable.Drawable d = kv.getBackground();
+            if (d instanceof android.graphics.drawable.ColorDrawable) {
+                bg = ((android.graphics.drawable.ColorDrawable) d).getColor();
+            } else {
+                // Image backgrounds: pick a neutral bar colour that contrasts with the text.
+                int lum = (android.graphics.Color.red(fg) * 299 + android.graphics.Color.green(fg) * 587
+                        + android.graphics.Color.blue(fg) * 114) / 1000;
+                bg = lum > 128 ? 0xFF262628 : 0xFFD1D3D9;
+            }
+            if ((bg >>> 24) < 0xFF) bg = bg | 0xFF000000;
+            mQBar.setColors(bg, fg, 0xFFFF9F0A);
+        }
+        refreshQBarItems(attr);
+    }
+
+    private void refreshQBarItems() {
+        refreshQBarItems(getCurrentInputEditorInfo());
+    }
+
+    private void refreshQBarItems(EditorInfo attr) {
+        if (mQBar == null) return;
+        ArrayList<QBarView.Item> items = new ArrayList<QBarView.Item>();
+        String pkg = attr != null ? attr.packageName : null;
+        int inputType = attr != null ? attr.inputType : 0;
+        int cls = inputType & EditorInfo.TYPE_MASK_CLASS;
+        int variation = inputType & EditorInfo.TYPE_MASK_VARIATION;
+        boolean text = cls == EditorInfo.TYPE_CLASS_TEXT;
+
+        // Media controls while something is playing, or inside a music app.
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        boolean music = (am != null && am.isMusicActive()) || inList(pkg, MEDIA_PACKAGES);
+        if (music) {
+            items.add(new QBarView.Item("media_prev", R.drawable.qyn_ic_skip_previous, "Previous", false));
+            items.add(new QBarView.Item("media_play", R.drawable.qyn_ic_play_pause, "Play/pause", false));
+            items.add(new QBarView.Item("media_next", R.drawable.qyn_ic_skip_next, "Next", false));
+        }
+        // Quick text for the kind of field.
+        if (text && variation == EditorInfo.TYPE_TEXT_VARIATION_EMAIL_ADDRESS) {
+            items.add(new QBarView.Item("text:@gmail.com", 0, "@gmail.com", false));
+            items.add(new QBarView.Item("text:.com", 0, ".com", false));
+        } else if (text && variation == EditorInfo.TYPE_TEXT_VARIATION_URI) {
+            items.add(new QBarView.Item("text:https://", 0, "https://", false));
+            items.add(new QBarView.Item("text:www.", 0, "www.", false));
+            items.add(new QBarView.Item("text:.com", 0, ".com", false));
+        } else if (inList(pkg, TERMINAL_PACKAGES)) {
+            items.add(new QBarView.Item("key_esc", 0, "Esc", false));
+            items.add(new QBarView.Item("key_tab", 0, "Tab", false));
+            items.add(new QBarView.Item("key_ctrl_c", 0, "Ctrl-C", false));
+            items.add(new QBarView.Item("text:|", 0, "|", false));
+            items.add(new QBarView.Item("text:~", 0, "~", false));
+            items.add(new QBarView.Item("text:/", 0, "/", false));
+        }
+        items.add(new QBarView.Item("emoji", R.drawable.qyn_ic_emoji, "Emoji", false));
+        if (!mPasswordText && text) {
+            boolean ac = PreferenceManager.getDefaultSharedPreferences(this).getBoolean(
+                    PREF_AUTO_COMPLETE, mResources.getBoolean(R.bool.enable_autocorrect));
+            items.add(new QBarView.Item("autocorrect", R.drawable.qyn_ic_spellcheck,
+                    getString(ac ? R.string.qyn_autocorrect_on : R.string.qyn_autocorrect_off), ac));
+        }
+        items.add(new QBarView.Item("paste", R.drawable.qyn_ic_paste, "Paste", false));
+        items.add(new QBarView.Item("layout", R.drawable.qyn_ic_layout, "Switch layout", false));
+        items.add(new QBarView.Item("settings", R.drawable.qyn_ic_settings,
+                getString(R.string.qyn_settings_bubble), false));
+        items.add(new QBarView.Item("hide", R.drawable.qyn_ic_keyboard_hide, "Hide keyboard", false));
+        mQBar.setItems(items);
+    }
+
+    private List<String> qbarEmojiList() {
+        ArrayList<String> out = new ArrayList<String>();
+        String recent = PreferenceManager.getDefaultSharedPreferences(this)
+                .getString(PREF_RECENT_EMOJI, "");
+        for (String e : recent.split("\n")) {
+            if (e.length() > 0 && !out.contains(e)) out.add(e);
+        }
+        for (String e : POPULAR_EMOJI) {
+            if (!out.contains(e)) out.add(e);
+        }
+        return out;
+    }
+
+    private void rememberEmoji(String e) {
+        SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);
+        ArrayList<String> list = new ArrayList<String>();
+        list.add(e);
+        for (String r : sp.getString(PREF_RECENT_EMOJI, "").split("\n")) {
+            if (r.length() > 0 && !r.equals(e) && list.size() < MAX_RECENT_EMOJI) list.add(r);
+        }
+        sp.edit().putString(PREF_RECENT_EMOJI, TextUtils.join("\n", list)).apply();
+    }
+
+    private void sendMediaKey(int keyCode) {
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am == null) return;
+        am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
+        am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
+    }
+
+    @Override
+    public void onQBarAction(String id) {
+        InputConnection ic = getCurrentInputConnection();
+        if (id.startsWith("text:")) {
+            onText(id.substring(5));
+        } else if (id.startsWith("emoji:")) {
+            String e = id.substring(6);
+            commitTyped(ic, true);
+            if (ic != null) ic.commitText(e, 1);
+            rememberEmoji(e);
+        } else if (id.equals("emoji")) {
+            if (mQBar != null) mQBar.showEmoji(qbarEmojiList());
+        } else if (id.equals("autocorrect")) {
+            toggleAutocorrect();
+        } else if (id.equals("paste")) {
+            if (ic != null) ic.performContextMenuAction(android.R.id.paste);
+        } else if (id.equals("layout")) {
+            doSwipeAction("full_mode");
+        } else if (id.equals("settings")) {
+            launchSettings();
+        } else if (id.equals("hide")) {
+            handleClose();
+        } else if (id.equals("media_prev")) {
+            sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+        } else if (id.equals("media_play")) {
+            sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+        } else if (id.equals("media_next")) {
+            sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT);
+        } else if (id.equals("key_esc")) {
+            onKey(LatinKeyboardView.KEYCODE_ESCAPE, new int[] { LatinKeyboardView.KEYCODE_ESCAPE },
+                    LatinKeyboardBaseView.NOT_A_TOUCH_COORDINATE,
+                    LatinKeyboardBaseView.NOT_A_TOUCH_COORDINATE);
+        } else if (id.equals("key_tab")) {
+            onKey(9, new int[] { 9 }, LatinKeyboardBaseView.NOT_A_TOUCH_COORDINATE,
+                    LatinKeyboardBaseView.NOT_A_TOUCH_COORDINATE);
+        } else if (id.equals("key_ctrl_c") && ic != null) {
+            long now = SystemClock.uptimeMillis();
+            int meta = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
+            ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_C, 0, meta));
+            ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_C, 0, meta));
+        }
+    }
+
+    /** QYN: quick Autocorrect on/off from the Shift long-press bubble. */
+    private void toggleAutocorrect() {
+        SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);
+        boolean on = !sp.getBoolean(PREF_AUTO_COMPLETE,
+                mResources.getBoolean(R.bool.enable_autocorrect));
+        sp.edit().putBoolean(PREF_AUTO_COMPLETE, on).apply();
+        mAutoCorrectEnabled = on && mShowSuggestions;
+        updateCorrectionMode();
+        if (mQBar != null && mQBar.isQBarEnabled()) {
+            refreshQBarItems();   // the Q Bar icon shows the new state
+        } else {
+            Toast.makeText(this, on ? R.string.qyn_autocorrect_on : R.string.qyn_autocorrect_off,
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** QYN: create/close the contacts dictionary per the opt-in pref and permission. */
+    private void updateContactsDictionary() {
+        boolean want = PreferenceManager.getDefaultSharedPreferences(this).getBoolean(
+                PREF_CONTACT_SUGGESTIONS, getResources().getBoolean(R.bool.default_contact_suggestions))
+                && (Build.VERSION.SDK_INT < 23 || checkSelfPermission(
+                        android.Manifest.permission.READ_CONTACTS)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED);
+        if (want && mContactsDictionary == null) {
+            mContactsDictionary = new ContactsDictionary(this, Suggest.DIC_CONTACTS);
+        } else if (!want && mContactsDictionary != null) {
+            mContactsDictionary.close();
+            mContactsDictionary = null;
+        }
+        if (mSuggest != null) mSuggest.setContactsDictionary(mContactsDictionary);
+    }
+
     private void setNextSuggestions() {
-        setSuggestions(mSuggestPuncList, false, false, false);
+        // QYN: show next-word predictions when we know the previous word,
+        // otherwise fall back to the punctuation list.
+        List<CharSequence> predictions = null;
+        if (mBigramSuggestionEnabled && mSuggest != null && isPredictionOn()) {
+            CharSequence prev = getLastFinishedWord(getCurrentInputConnection());
+            if (prev != null) {
+                predictions = mSuggest.getNextWordPredictions(prev, MAX_PREDICTIONS);
+                if (!predictions.isEmpty() && getCursorCapsMode(getCurrentInputConnection(),
+                        getCurrentInputEditorInfo()) != 0) {
+                    ArrayList<CharSequence> caps = new ArrayList<CharSequence>();
+                    for (CharSequence w : predictions) {
+                        String str = w.toString();
+                        caps.add(Character.toUpperCase(str.charAt(0)) + str.substring(1));
+                    }
+                    predictions = caps;
+                }
+            }
+        }
+        if (predictions != null && !predictions.isEmpty()) {
+            mShowingPredictions = true;
+            setSuggestions(predictions, false, false, false);
+        } else {
+            mShowingPredictions = false;
+            setSuggestions(mSuggestPuncList, false, false, false);
+        }
+    }
+
+    /**
+     * QYN: the word just before the cursor, if the cursor is right after it
+     * (optionally followed by spaces). Returns null after sentence punctuation
+     * or when there is no word.
+     */
+    private CharSequence getLastFinishedWord(InputConnection ic) {
+        if (ic == null) return null;
+        CharSequence before = ic.getTextBeforeCursor(64, 0);
+        if (before == null) return null;
+        int end = before.length();
+        while (end > 0 && before.charAt(end - 1) == ' ') end--;
+        if (end == 0) return null;
+        int start = end;
+        while (start > 0) {
+            char c = before.charAt(start - 1);
+            if (Character.isLetter(c) || c == '\'') {
+                start--;
+            } else {
+                break;
+            }
+        }
+        if (start == end) return null;
+        // Strip leading/trailing apostrophes used as quotes.
+        while (start < end && before.charAt(start) == '\'') start++;
+        while (end > start && before.charAt(end - 1) == '\'') end--;
+        if (start == end) return null;
+        return before.subSequence(start, end).toString();
     }
 
     private void addToDictionaries(CharSequence suggestion, int frequencyDelta) {
@@ -2979,6 +3339,14 @@ public class LatinIME extends InputMethodService implements
     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences,
             String key) {
         Log.i("PCKeyboard", "onSharedPreferenceChanged()");
+        if (PREF_CONTACT_SUGGESTIONS.equals(key) || PREF_CONTACTS_GRANTED_AT.equals(key)) {
+            updateContactsDictionary();
+        }
+        if ("qbar_enabled".equals(key)) {
+            sKeyboardSettings.sharedPreferenceChanged(sharedPreferences, key);
+            refreshQBar(getCurrentInputEditorInfo());
+            setCandidatesViewShown(isCandidateStripVisible());
+        }
         boolean needReload = false;
         Resources res = getResources();
         
@@ -3177,6 +3545,7 @@ public class LatinIME extends InputMethodService implements
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();
         if (distinctMultiTouch && primaryCode == Keyboard.KEYCODE_SHIFT) {
+            mShiftLongPressed = false;
             mShiftKeyState.onPress();
             startMultitouchShift();
         } else if (distinctMultiTouch
@@ -3222,7 +3591,9 @@ public class LatinIME extends InputMethodService implements
                 .hasDistinctMultitouch();
         InputConnection ic = getCurrentInputConnection();
         if (distinctMultiTouch && primaryCode == Keyboard.KEYCODE_SHIFT) {
-            if (mShiftKeyState.isChording()) {
+            final boolean wasLongPressed = mShiftLongPressed;
+            mShiftLongPressed = false;
+            if (mShiftKeyState.isChording() || wasLongPressed) {
                 resetMultitouchShift();
             } else {
                 commitMultitouchShift();
@@ -3458,8 +3829,8 @@ public class LatinIME extends InputMethodService implements
         mAutoCorrectEnabled = sp.getBoolean(PREF_AUTO_COMPLETE, mResources
                 .getBoolean(R.bool.enable_autocorrect))
                 & mShowSuggestions;
-        // mBigramSuggestionEnabled = sp.getBoolean(
-        // PREF_BIGRAM_SUGGESTIONS, true) & mShowSuggestions;
+        mBigramSuggestionEnabled = sp.getBoolean(PREF_NEXT_WORD_PREDICTION,
+                mResources.getBoolean(R.bool.default_next_word_prediction)) & mShowSuggestions;
         updateCorrectionMode();
         updateAutoTextEnabled(mResources.getConfiguration().locale);
         mLanguageSwitcher.loadLocales(sp);

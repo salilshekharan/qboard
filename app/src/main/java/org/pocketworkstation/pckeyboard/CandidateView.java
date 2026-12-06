@@ -14,6 +14,7 @@
  * the License.
  */
 
+// Modified for Qboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import android.content.Context;
@@ -72,9 +73,9 @@ public class CandidateView extends View {
 
     private static final int X_GAP = 10;
     
-    private final int mColorNormal;
-    private final int mColorRecommended;
-    private final int mColorOther;
+    private int mColorNormal;
+    private int mColorRecommended;
+    private int mColorOther;
     private final Paint mPaint;
     private final int mDescent;
     private boolean mScrolled;
@@ -318,6 +319,19 @@ public class CandidateView extends View {
         invalidate();
     }
     
+    /** QYN: follow the keyboard theme (Q Bar). */
+    public void setThemeColors(int normal, int recommended, int other) {
+        mColorNormal = normal;
+        mColorRecommended = recommended;
+        mColorOther = other;
+        if (mDivider != null) {
+            mDivider = mDivider.mutate();
+            mDivider.setColorFilter(new android.graphics.PorterDuffColorFilter(
+                    (normal & 0x00FFFFFF) | 0x40000000, android.graphics.PorterDuff.Mode.SRC_IN));
+        }
+        invalidate();
+    }
+
     public void setSuggestions(List<CharSequence> suggestions, boolean completions,
             boolean typedWordValid, boolean haveMinimalSuggestion) {
         clear();

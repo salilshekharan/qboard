@@ -14,6 +14,7 @@
  * the License.
  */
 
+// Modified for Qboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import java.io.InputStream;
@@ -173,6 +174,36 @@ public class BinaryDictionary extends Dictionary {
         loadDictionary(is);
     }
 
+
+    /**
+     * QYN: next-word prediction. Returns all bigram successors of previousWord
+     * (nothing typed yet), via callback with DataType.BIGRAM.
+     */
+    public void getNextWords(final CharSequence previousWord, final WordCallback callback) {
+        if (mNativeDict == 0 || previousWord == null || previousWord.length() == 0
+                || previousWord.length() >= MAX_WORD_LENGTH) {
+            return;
+        }
+        char[] chars = previousWord.toString().toCharArray();
+        Arrays.fill(mOutputChars_bigrams, (char) 0);
+        Arrays.fill(mFrequencies_bigrams, 0);
+        Arrays.fill(mInputCodes, -1);
+        int count = getBigramsNative(mNativeDict, chars, chars.length, mInputCodes, 0,
+                mOutputChars_bigrams, mFrequencies_bigrams, MAX_WORD_LENGTH, MAX_BIGRAMS,
+                MAX_ALTERNATIVES);
+        for (int j = 0; j < count; j++) {
+            if (mFrequencies_bigrams[j] < 1) break;
+            int start = j * MAX_WORD_LENGTH;
+            int len = 0;
+            while (mOutputChars_bigrams[start + len] != 0) {
+                len++;
+            }
+            if (len > 0) {
+                callback.addWord(mOutputChars_bigrams, start, len, mFrequencies_bigrams[j],
+                        mDicTypeId, DataType.BIGRAM);
+            }
+        }
+    }
 
     @Override
     public void getBigrams(final WordComposer codes, final CharSequence previousWord,

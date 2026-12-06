@@ -14,6 +14,7 @@
  * the License.
  */
 
+// Modified for Qboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import java.util.List;
@@ -36,6 +37,13 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.widget.PopupWindow;
 import android.widget.TextView;
+import android.graphics.Color;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.view.Gravity;
+import android.view.View;
 
 public class LatinKeyboardView extends LatinKeyboardBaseView {
     static final String TAG = "HK/LatinKeyboardView";
@@ -51,6 +59,10 @@ public class LatinKeyboardView extends LatinKeyboardBaseView {
     static final int KEYCODE_F1 = -103;
     static final int KEYCODE_NEXT_LANGUAGE = -104;
     static final int KEYCODE_PREV_LANGUAGE = -105;
+    // QYN: internal code sent when Shift is long-pressed (opens settings).
+    static final int KEYCODE_SHIFT_LONGPRESS = -106;
+    // QYN: internal code sent by the bubble's Autocorrect button.
+    static final int KEYCODE_TOGGLE_AUTOCORRECT = -107;
     static final int KEYCODE_COMPOSE = -10024;
     
 	// The following keycodes match (negative) KeyEvent keycodes.
@@ -212,6 +224,7 @@ public class LatinKeyboardView extends LatinKeyboardBaseView {
             // Reset old keyboard state before switching to new keyboard.
             ((LatinKeyboard)oldKeyboard).keyReleased();
         }
+        dismissSettingsBubble();
         super.setKeyboard(newKeyboard);
         // One-seventh of the keyboard width seems like a reasonable threshold
         mJumpThresholdSquare = newKeyboard.getMinWidth() / 7;
@@ -236,6 +249,14 @@ public class LatinKeyboardView extends LatinKeyboardBaseView {
         int primaryCode = key.codes[0];
         if (primaryCode == KEYCODE_OPTIONS) {
             return invokeOnKey(KEYCODE_OPTIONS_LONGPRESS);
+        } else if (primaryCode == Keyboard.KEYCODE_SHIFT
+                && getKeyboard() instanceof LatinKeyboard
+                && ((LatinKeyboard) getKeyboard()).hasSettingsOnShift()) {
+            // QYN: show a floating "Settings" bubble; settings open only when it's tapped.
+            showSettingsBubble(key);
+            invokeOnKey(KEYCODE_SHIFT_LONGPRESS);
+            // Return false so the Shift key's own press/release keeps working normally.
+            return false;
         } else if (primaryCode == KEYCODE_DPAD_CENTER) {
             return invokeOnKey(KEYCODE_COMPOSE);
         } else if (primaryCode == '0' && getKeyboard() == mPhoneKeyboard) {
@@ -243,6 +264,153 @@ public class LatinKeyboardView extends LatinKeyboardBaseView {
             return invokeOnKey('+');
         } else {
             return super.onLongPress(key);
+        }
+    }
+
+    // ---- QYN: floating settings bubble shown on Shift long-press ----
+
+    private static final long SETTINGS_BUBBLE_TIMEOUT_MS = 8000;
+    private PopupWindow mSettingsBubble;
+    private final Runnable mDismissSettingsBubble = new Runnable() {
+        public void run() {
+            dismissSettingsBubble();
+        }
+    };
+
+    private void showSettingsBubble(Key shiftKey) {
+        dismissSettingsBubble();
+        final Context context = getContext();
+        final float density = getResources().getDisplayMetrics().density;
+        final int height = Math.max(Math.round(44 * density), Math.round(shiftKey.height * 0.9f));
+        final int gap = Math.round(8 * density);
+
+        // [ Settings ]  [ Autocorrect on/off ]
+        BubblePill settings = new BubblePill(context, height,
+                R.drawable.qyn_ic_settings, context.getString(R.string.qyn_settings_bubble),
+                0xFFFFA000, 0xFF1C1C1E);
+        settings.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                dismissSettingsBubble();
+                invokeOnKey(KEYCODE_OPTIONS);
+            }
+        });
+
+        final boolean autocorrectOn = android.preference.PreferenceManager
+                .getDefaultSharedPreferences(context).getBoolean("auto_complete",
+                        getResources().getBoolean(R.bool.enable_autocorrect));
+        BubblePill autocorrect = new BubblePill(context, height,
+                autocorrectOn ? R.drawable.qyn_ic_check : 0,
+                context.getString(autocorrectOn ? R.string.qyn_autocorrect_on
+                        : R.string.qyn_autocorrect_off),
+                autocorrectOn ? 0xFF34C759 : 0xFFE5E5EA,
+                autocorrectOn ? 0xFFFFFFFF : 0xFF1C1C1E);
+        autocorrect.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                dismissSettingsBubble();
+                invokeOnKey(KEYCODE_TOGGLE_AUTOCORRECT);
+            }
+        });
+
+        android.widget.LinearLayout row = new android.widget.LinearLayout(context);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        row.addView(settings, new android.widget.LinearLayout.LayoutParams(
+                settings.desiredWidth(), height));
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                autocorrect.desiredWidth(), height);
+        lp.leftMargin = gap;
+        row.addView(autocorrect, lp);
+        final int width = settings.desiredWidth() + gap + autocorrect.desiredWidth();
+
+        PopupWindow popup = new PopupWindow(row, width, height);
+        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        popup.setFocusable(false);
+        popup.setOutsideTouchable(true); // any touch elsewhere dismisses it
+        popup.setTouchable(true);
+        if (Build.VERSION.SDK_INT >= 21) popup.setElevation(8 * density);
+
+        int[] offset = new int[2];
+        getLocationInWindow(offset);
+        int x = offset[0] + getPaddingLeft() + shiftKey.x;
+        int y = offset[1] + getPaddingTop() + shiftKey.y - height - Math.round(6 * density);
+        if (y < offset[1]) y = offset[1];
+        int maxX = offset[0] + getWidth() - width;
+        if (x > maxX) x = maxX;
+        if (x < offset[0]) x = offset[0];
+
+        mSettingsBubble = popup;
+        popup.showAtLocation(this, Gravity.NO_GRAVITY, x, y);
+        removeCallbacks(mDismissSettingsBubble);
+        postDelayed(mDismissSettingsBubble, SETTINGS_BUBBLE_TIMEOUT_MS);
+    }
+
+    private void dismissSettingsBubble() {
+        removeCallbacks(mDismissSettingsBubble);
+        if (mSettingsBubble != null) {
+            if (mSettingsBubble.isShowing()) mSettingsBubble.dismiss();
+            mSettingsBubble = null;
+        }
+    }
+
+    @Override
+    protected void dismissPopupKeyboard() {
+        dismissSettingsBubble();
+        super.dismissPopupKeyboard();
+    }
+
+    /** Rounded pill with an optional icon and a label. */
+    private static class BubblePill extends View {
+        private final Paint mBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Drawable mIcon;
+        private final String mLabel;
+        private final RectF mRect = new RectF();
+        private final int mHeight;
+
+        BubblePill(Context context, int height, int iconRes, String label, int bg, int fg) {
+            super(context);
+            mHeight = height;
+            mBgPaint.setColor(bg);
+            mTextPaint.setColor(fg);
+            mTextPaint.setTextSize(height * 0.36f);
+            mTextPaint.setTypeface(Typeface.DEFAULT_BOLD);
+            if (iconRes != 0) {
+                mIcon = context.getResources().getDrawable(iconRes).mutate();
+                mIcon.setColorFilter(new android.graphics.PorterDuffColorFilter(
+                        fg, android.graphics.PorterDuff.Mode.SRC_IN));
+            } else {
+                mIcon = null;
+            }
+            mLabel = label;
+            setContentDescription(label);
+            setClickable(true);
+        }
+
+        int iconSize() { return mIcon == null ? 0 : Math.round(mHeight * 0.56f); }
+        float iconGap() { return mIcon == null ? 0 : mHeight * 0.15f; }
+
+        int desiredWidth() {
+            return Math.round(mHeight * 0.9f + iconSize() + iconGap()
+                    + mTextPaint.measureText(mLabel));
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            final int w = getWidth();
+            final int h = getHeight();
+            mRect.set(0, 0, w, h);
+            canvas.drawRoundRect(mRect, h / 2f, h / 2f, mBgPaint);
+            final int icon = iconSize();
+            final float gap = iconGap();
+            final float total = icon + gap + mTextPaint.measureText(mLabel);
+            int left = Math.round((w - total) / 2f);
+            if (mIcon != null) {
+                int top = (h - icon) / 2;
+                mIcon.setBounds(left, top, left + icon, top + icon);
+                mIcon.draw(canvas);
+            }
+            Paint.FontMetrics fm = mTextPaint.getFontMetrics();
+            float baseline = h / 2f - (fm.ascent + fm.descent) / 2f;
+            canvas.drawText(mLabel, left + icon + gap, baseline, mTextPaint);
         }
     }
 

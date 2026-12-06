@@ -14,7 +14,7 @@
  * the License.
  */
 
-// Modified for QYN Keyboard (2026); see NOTICE.
+// Modified for Qboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import android.content.SharedPreferences;
@@ -134,7 +134,7 @@ public class KeyboardSwitcher implements
     // being referred to
     // in the source code now.
     // Default is SETTINGS_KEY_MODE_AUTO.
-    private static final int DEFAULT_SETTINGS_KEY_MODE = SETTINGS_KEY_MODE_AUTO;
+    private static final int DEFAULT_SETTINGS_KEY_MODE = SETTINGS_KEY_MODE_ALWAYS_SHOW;
 
     private int mLastDisplayWidth;
     private LanguageSwitcher mLanguageSwitcher;

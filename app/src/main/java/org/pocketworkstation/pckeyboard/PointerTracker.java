@@ -14,6 +14,7 @@
  * the License.
  */
 
+// Modified for Qboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import java.util.ArrayList;
@@ -525,6 +526,14 @@ public class PointerTracker {
     }
 
     private void startLongPressTimer(int keyIndex) {
+        Key key = getKey(keyIndex);
+        if (key != null && key.codes != null && key.codes.length > 0
+                && key.codes[0] == Keyboard.KEYCODE_SHIFT) {
+            // QYN: long-press Shift shows the settings bubble; use a longer hold so that
+            // holding Shift for chording (e.g. Shift+arrows) doesn't trigger it.
+            mHandler.startLongPressTimer(LatinIME.sKeyboardSettings.longpressTimeout * 2, keyIndex, this);
+            return;
+        }
         if (mKeyboardSwitcher.isInMomentaryAutoModeSwitchState()) {
             // We use longer timeout for sliding finger input started from the symbols mode key.
             mHandler.startLongPressTimer(LatinIME.sKeyboardSettings.longpressTimeout * 3, keyIndex, this);

@@ -14,7 +14,7 @@
  * the License.
  */
 
-// Modified for QYN Keyboard (2026); see NOTICE.
+// Modified for Qboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import org.xmlpull.v1.XmlPullParserException;
@@ -1319,11 +1319,36 @@ public class Keyboard {
         mLayoutColumns = a.getInteger(R.styleable.Keyboard_layoutColumns, DEFAULT_LAYOUT_COLUMNS);
         if (mDefaultHeight == 0 && mKeyboardHeight > 0 && mLayoutRows > 0) {
             mDefaultHeight = mKeyboardHeight / mLayoutRows;
+            if (LatinIME.sKeyboardSettings.autoKeySize) {
+                int auto = computeAutoRowHeight(res);
+                if (auto > 0) mDefaultHeight = auto;
+            }
             //Log.i(TAG, "got mLayoutRows=" + mLayoutRows + ", mDefaultHeight=" + mDefaultHeight);
         }
         mProximityThreshold = (int) (mDefaultWidth * SEARCH_DISTANCE);
         mProximityThreshold = mProximityThreshold * mProximityThreshold; // Square it for comparison
         a.recycle();
+    }
+
+    // QYN: automatic key size. Row height follows the width of one layout column so
+    // keys keep a balanced shape on tall, narrow and wide (foldable) screens alike.
+    private static final float AUTO_KEY_HEIGHT_RATIO = 1.35f;   // row height / column width
+    private static final float AUTO_MIN_ROW_DP = 40f;
+    private static final float AUTO_MAX_ROW_DP_PORTRAIT = 60f;
+    private static final float AUTO_MAX_ROW_DP_LANDSCAPE = 44f;
+    private static final float AUTO_MAX_KEYBOARD_FRACTION = 0.5f; // of screen height
+
+    private int computeAutoRowHeight(Resources res) {
+        // Number pads (phone layout) have a few very wide keys; keep their old sizing.
+        if (mDefaultWidth > mDisplayWidth / 8f) return 0;
+        float density = res.getDisplayMetrics().density;
+        boolean landscape = mDisplayWidth > mDisplayHeight;
+        int cols = Math.max(1, mLayoutColumns);
+        float h = (mDisplayWidth / (float) cols) * AUTO_KEY_HEIGHT_RATIO;
+        float maxDp = landscape ? AUTO_MAX_ROW_DP_LANDSCAPE : AUTO_MAX_ROW_DP_PORTRAIT;
+        h = Math.max(AUTO_MIN_ROW_DP * density, Math.min(maxDp * density, h));
+        h = Math.min(h, mDisplayHeight * AUTO_MAX_KEYBOARD_FRACTION / Math.max(1, mLayoutRows));
+        return Math.round(h);
     }
 
     static float getDimensionOrFraction(TypedArray a, int index, int base, float defValue) {

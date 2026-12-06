@@ -14,6 +14,7 @@
  * the License.
  */
 
+// Modified for Qboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import java.nio.ByteBuffer;
@@ -501,6 +502,65 @@ public class Suggest implements Dictionary.WordCallback {
         }
 
         return -1;
+    }
+
+    /**
+     * QYN: next-word predictions for the word just finished, best first.
+     * Pairs the user has typed before (UserBigramDictionary) rank above the
+     * built-in dictionary's pairs. Returns an empty list if nothing is known.
+     */
+    public List<CharSequence> getNextWordPredictions(CharSequence prevWord, int max) {
+        final java.util.LinkedHashMap<String, String> forms = new java.util.LinkedHashMap<String, String>();
+        final java.util.HashMap<String, Integer> scores = new java.util.HashMap<String, Integer>();
+        if (TextUtils.isEmpty(prevWord) || max <= 0) return new ArrayList<CharSequence>();
+
+        class Collector implements Dictionary.WordCallback {
+            final int boost;
+            final int scale;
+            Collector(int boost, int scale) { this.boost = boost; this.scale = scale; }
+            public boolean addWord(char[] word, int offset, int length, int freq,
+                    int dicTypeId, Dictionary.DataType dataType) {
+                String w = new String(word, offset, length);
+                String key = w.toLowerCase();
+                int score = boost + freq * scale;
+                Integer old = scores.get(key);
+                if (old == null) {
+                    forms.put(key, w);
+                    scores.put(key, score);
+                } else {
+                    scores.put(key, old + score);
+                }
+                return true;
+            }
+        }
+
+        final String prev = prevWord.toString();
+        final String lower = prev.toLowerCase();
+        if (mUserBigramDictionary != null) {
+            WordComposer empty = new WordComposer();
+            Collector user = new Collector(1000, 10);
+            mUserBigramDictionary.getBigrams(empty, prev, user, null);
+            if (!lower.equals(prev)) mUserBigramDictionary.getBigrams(empty, lower, user, null);
+        }
+        if (mMainDict != null) {
+            Collector main = new Collector(0, 1);
+            mMainDict.getNextWords(prev, main);
+            if (!lower.equals(prev)) mMainDict.getNextWords(lower, main);
+            if (lower.equals("i")) mMainDict.getNextWords("I", main);
+        }
+
+        ArrayList<String> keys = new ArrayList<String>(forms.keySet());
+        java.util.Collections.sort(keys, new java.util.Comparator<String>() {
+            public int compare(String a, String b) {
+                return scores.get(b) - scores.get(a);
+            }
+        });
+        ArrayList<CharSequence> out = new ArrayList<CharSequence>();
+        for (String k : keys) {
+            if (out.size() >= max) break;
+            out.add(forms.get(k));
+        }
+        return out;
     }
 
     public boolean isValidWord(final CharSequence word) {

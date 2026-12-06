@@ -14,7 +14,7 @@
  * the License.
  */
 
-// Modified for QYN Keyboard (2026); see NOTICE.
+// Modified for Qboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
 import android.content.Context;
@@ -80,6 +80,7 @@ public class LatinKeyboard extends Keyboard {
     private boolean mVoiceEnabled;
     private final boolean mIsAlphaKeyboard;
     private final boolean mIsAlphaFullKeyboard;
+    private final boolean mIsAlphaCompactKeyboard;
     private final boolean mIsFnFullKeyboard;
     private CharSequence m123Label;
     private boolean mCurrentlyInSpace;
@@ -146,6 +147,7 @@ public class LatinKeyboard extends Keyboard {
                 R.dimen.spacebar_vertical_correction);
         mIsAlphaKeyboard = xmlLayoutResId == R.xml.kbd_qwerty;
         mIsAlphaFullKeyboard = xmlLayoutResId == R.xml.kbd_full;
+        mIsAlphaCompactKeyboard = xmlLayoutResId == R.xml.kbd_compact;
         mIsFnFullKeyboard = xmlLayoutResId == R.xml.kbd_full_fn || xmlLayoutResId == R.xml.kbd_compact_fn;
         // The index of space key is available only after Keyboard constructor has finished.
         mSpaceKeyIndexArray = new int[] { indexOf(LatinIME.ASCII_SPACE) };
@@ -251,6 +253,15 @@ public class LatinKeyboard extends Keyboard {
 
     /* package */ boolean isAlphaKeyboard() {
         return mIsAlphaKeyboard;
+    }
+
+    /**
+     * QYN: on every letter (typing) layout, long-pressing Shift opens settings,
+     * and the Shift key shows a small amber gear hint.
+     */
+    /* package */ boolean hasSettingsOnShift() {
+        return !LatinIME.sKeyboardSettings.qbarEnabled
+                && (mIsAlphaKeyboard || mIsAlphaFullKeyboard || mIsAlphaCompactKeyboard);
     }
 
     public void setExtension(LatinKeyboard extKeyboard) {

@@ -19,9 +19,9 @@
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Title for Latin keyboard  -->
-    <string name="english_ime_name">QYN Keyboard</string>
+    <string name="english_ime_name">Qboard</string>
     <!-- Title for Latin keyboard settings activity / dialog -->
-    <string name="english_ime_settings">Settings for QYN Keyboard</string>
+    <string name="english_ime_settings">Qboard settings</string>
     <!-- Title for Latin keyboard input options dialog -->
     <string name="english_ime_input_options">Input options</string>
 
@@ -102,12 +102,25 @@
     <string name="show_suggestions_summary">Display suggested words while typing</string>
     
     <!-- Option to enable auto completion -->
-    <string name="auto_complete">Auto-complete</string>
+    <string name="auto_complete">Autocorrect</string>
     <!-- Description for auto completion -->
     <string name="auto_complete_summary">Spacebar and punctuation automatically insert highlighted word</string>
     
     <!-- Option to show/hide the settings key -->
     <string name="prefs_settings_key">Show settings key</string>
+    <string name="qyn_settings_bubble">Settings</string>
+    <string name="title_qbar">Q Bar</string>
+    <string name="summary_qbar">Always show the bar above the keys: suggestions while typing, and quick tools (emoji, autocorrect, paste, media, settings) the rest of the time</string>
+    <string name="title_auto_key_size">Automatic key size</string>
+    <string name="summary_auto_key_size">Keep keys well-proportioned on any screen. Turn off to use the keyboard height settings below.</string>
+    <string name="qyn_autocorrect_bubble">Autocorrect</string>
+    <string name="qyn_autocorrect_on">Autocorrect on</string>
+    <string name="qyn_autocorrect_off">Autocorrect off</string>
+    <string name="next_word_prediction">Next-word prediction</string>
+    <string name="next_word_prediction_summary">Suggest the next word after a space, learning from what you type (on this device only)</string>
+    <string name="contact_suggestions">Suggest contact names</string>
+    <string name="contact_suggestions_summary">Use names from your contacts as suggestions (asks for contacts permission; stays on this device)</string>
+    <string name="contact_permission_denied">Contacts permission was not granted</string>
     <!-- Array of the settings key mode values -->
     <string-array name="settings_key_modes_values" translatable="false">
         <item>@string/settings_key_mode_auto</item>
@@ -357,8 +370,8 @@
 	<string name="layout_material_black" translatable="false">Material Black</string>
     <string name="layout_material_dark" translatable="false">Material Dark</string>
     <string name="layout_material_light" translatable="false">Material Light</string>
-    <string name="layout_qyn_light" translatable="false">QYN Light</string>
-    <string name="layout_qyn_dark" translatable="false">QYN Dark</string>
+    <string name="layout_qyn_light" translatable="false">Qboard Light</string>
+    <string name="layout_qyn_dark" translatable="false">Qboard Dark</string>
 
     <string-array name="keyboard_layout_modes" translatable="false">
         <item>@string/layout_ics</item>
@@ -643,14 +656,14 @@
     <string name="main_setup_test">Test</string>
     <string name="main_body"><Data>
       <![CDATA["
-        <h2>Enabling QYN Keyboard</h2>
+        <h2>Enabling Qboard</h2>
         
-        <p><i>QYN Keyboard</i> provides a new Android input method. It is <b>disabled by default</b>, and for security reasons Android doesn't allow programs to change input method settings. Please follow the following steps to activate it.<p>
+        <p><i>Qboard</i> provides a new Android input method. It is <b>disabled by default</b>, and for security reasons Android doesn't allow programs to change input method settings. Please follow the following steps to activate it.<p>
         
         <h3>Add the keyboard to the system's input method list:</h3>
         <blockquote>
           <p>&#8226; Open the system input settings configuration by pressing the <b>Enable Keyboard</b> button above.</p>
-          <p>&#8226; Find <i>QYN Keyboard</i> in the input method list, tap the checkmark to switch it on.</p>
+          <p>&#8226; Find <i>Qboard</i> in the input method list, tap the checkmark to switch it on.</p>
           <p>&#8226; Acknowledge the warning shown by the system. The system always shows this message when enabling a third-party input method.</p>
           <p>&#8226; Press the <i>Back</i> button to return to this page.</p>
         </blockquote>
@@ -658,7 +671,7 @@
         <h3>Choose the currently active input method:</h3>
         <blockquote>
           <p>&#8226; Press the <b>Set input method</b> button above.</p>
-          <p>&#8226; Select <i>QYN Keyboard</i> from the list.</p>
+          <p>&#8226; Select <i>Qboard</i> from the list.</p>
         </blockquote>
 
         <h3>Optional: Select input languages:</h3>
@@ -681,8 +694,8 @@
     <string name="seek_pref_0">0%</string>
     <string name="seek_pref_val">x%</string>
     <string name="seek_pref_max">100%</string>
-    <string name="notification_channel_name">QYN Keyboard</string>
-    <string name="notification_channel_description">QYN Keyboard</string>
+    <string name="notification_channel_name">Qboard</string>
+    <string name="notification_channel_description">Qboard</string>
     <string name="notification_action_settings">Settings</string>
     <!-- Shown when the mic key is pressed but no voice input keyboard is enabled. -->
     <string name="voice_input_unavailable">No voice input available. Enable a voice typing keyboard (e.g. Google voice typing) in system keyboard settings.</string>

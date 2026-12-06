@@ -15,6 +15,7 @@
 ** limitations under the License.
 */
 
+// Modified for Qboard (2026); see NOTICE.
 #include <stdio.h>
 #include <fcntl.h>
 #include <sys/mman.h>
@@ -544,6 +545,10 @@ Dictionary::checkFirstCharacter(unsigned short *word)
     // Checks whether this word starts with same character or neighboring characters of
     // what user typed.
 
+    // QYN: with nothing typed yet (next-word prediction), accept every bigram.
+    if (mInputLength <= 0) {
+        return true;
+    }
     int *inputCodes = mInputCodes;
     int maxAlt = mMaxAlternatives;
     while (maxAlt > 0) {

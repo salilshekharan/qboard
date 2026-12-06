@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 QYN Keyboard contributors.
+ * Copyright (C) 2026 Qboard contributors.
  * Licensed under the Apache License, Version 2.0 (see LICENSE).
  */
 package org.pocketworkstation.pckeyboard;

@@ -23,7 +23,25 @@
             android:title="@string/title_keyboard_view_settings"
             android:key="graphics_settings">
 
+    <CheckBoxPreference
+            android:key="qbar_enabled"
+            android:title="@string/title_qbar"
+            android:summary="@string/summary_qbar"
+            android:defaultValue="true"
+            android:persistent="true"
+            />
+
+    <CheckBoxPreference
+            android:key="pref_auto_key_size"
+            android:title="@string/title_auto_key_size"
+            android:summary="@string/summary_auto_key_size"
+            android:defaultValue="true"
+            android:disableDependentsState="true"
+            android:persistent="true"
+            />
+
     <org.pocketworkstation.pckeyboard.SeekBarPreferenceString
+            android:dependency="pref_auto_key_size"
             android:defaultValue="@string/default_height_portrait"
             hk:minValue="15"
             hk:maxValue="75"
@@ -35,6 +53,7 @@
             />
 
     <org.pocketworkstation.pckeyboard.SeekBarPreferenceString
+            android:dependency="pref_auto_key_size"
             android:defaultValue="@string/default_height_landscape"
             hk:minValue="15"
             hk:maxValue="75"
@@ -92,7 +111,7 @@
             android:persistent="true"
             android:entryValues="@array/settings_key_modes_values"
             android:entries="@array/settings_key_modes"
-            android:defaultValue="@string/settings_key_mode_auto"
+            android:defaultValue="@string/settings_key_mode_always_show"
             />
 
     <ListPreference
@@ -256,6 +275,24 @@
             android:summary="@string/auto_complete_summary"
             android:persistent="true" 
             android:defaultValue="@bool/enable_autocorrect"
+            android:dependency="show_suggestions"
+            />
+
+        <CheckBoxPreference
+            android:key="next_word_prediction"
+            android:title="@string/next_word_prediction"
+            android:summary="@string/next_word_prediction_summary"
+            android:persistent="true"
+            android:defaultValue="@bool/default_next_word_prediction"
+            android:dependency="show_suggestions"
+            />
+
+        <CheckBoxPreference
+            android:key="contact_suggestions"
+            android:title="@string/contact_suggestions"
+            android:summary="@string/contact_suggestions_summary"
+            android:persistent="true"
+            android:defaultValue="@bool/default_contact_suggestions"
             android:dependency="show_suggestions"
             />
 

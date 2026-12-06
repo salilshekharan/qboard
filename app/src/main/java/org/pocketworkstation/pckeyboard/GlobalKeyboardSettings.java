@@ -28,6 +28,7 @@ import android.util.Log;
  * 
  * @author klaus.weidner@gmail.com
  */
+// Modified for Qboard (2026); see NOTICE.
 public final class GlobalKeyboardSettings {
     protected static final String TAG = "HK/Globals";
 
@@ -36,6 +37,10 @@ public final class GlobalKeyboardSettings {
     // Read by Keyboard
     public int popupKeyboardFlags = 0x1;
     public float topRowScale = 1.0f;
+    // QYN: size key rows from key width (balanced key shape) instead of a screen-height percentage.
+    public boolean autoKeySize = true;
+    // QYN: always-on Q Bar (suggestions + context toolbar) above the keys.
+    public boolean qbarEnabled = true;
     //
     // Read by LatinKeyboardView
     public boolean showTouchPos = false;
@@ -137,6 +142,18 @@ public final class GlobalKeyboardSettings {
             public void set(String val) { sendSlideKeys = Integer.valueOf(val); }
             public String getDefault() { return "0"; }
             public int getFlags() { return FLAG_PREF_NONE; }
+        });
+
+        addBooleanPref("qbar_enabled", new BooleanPref() {
+            public void set(boolean val) { qbarEnabled = val; }
+            public boolean getDefault() { return true; }
+            public int getFlags() { return FLAG_PREF_RESET_KEYBOARDS; }
+        });
+
+        addBooleanPref("pref_auto_key_size", new BooleanPref() {
+            public void set(boolean val) { autoKeySize = val; }
+            public boolean getDefault() { return true; }
+            public int getFlags() { return FLAG_PREF_RESET_KEYBOARDS; }
         });
 
         addBooleanPref("pref_touch_pos", new BooleanPref() {
