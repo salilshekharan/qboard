@@ -44,7 +44,7 @@ import java.util.List;
 public class ThemeGalleryActivity extends Activity {
     private static final int REQUEST_IMPORT = 1;
     private static final String THEMES_URL =
-            "https://github.com/salilshekharan/qyn-keyboard/tree/main/themes";
+            "https://github.com/salilshekharan/qboard/tree/main/themes";
 
     private LinearLayout mList;
     private int mTextColor;
