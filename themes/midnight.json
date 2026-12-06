@@ -1,0 +1,24 @@
+{
+  "format": "qboard-theme",
+  "version": 1,
+  "name": "Midnight",
+  "author": "Qboard",
+  "license": "CC0-1.0",
+  "colors": {
+    "background": "#0F172A",
+    "key": "#1E293B",
+    "keyPressed": "#334155",
+    "functionKey": "#141C2E",
+    "functionKeyPressed": "#1E293B",
+    "keyText": "#F1F5F9",
+    "keyHint": "#94A3B8",
+    "accent": "#38BDF8",
+    "keyShadow": "#99000000",
+    "popup": "#273449"
+  },
+  "shape": {
+    "keyRadius": 7,
+    "keyGap": 3,
+    "shadow": true
+  }
+}

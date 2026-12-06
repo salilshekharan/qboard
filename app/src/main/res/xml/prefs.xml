@@ -23,6 +23,14 @@
             android:title="@string/title_keyboard_view_settings"
             android:key="graphics_settings">
 
+    <Preference
+            android:key="theme_gallery"
+            android:title="@string/title_theme_gallery"
+            android:summary="@string/summary_theme_gallery">
+        <intent android:targetPackage="com.qyn.keyboard"
+                android:targetClass="org.pocketworkstation.pckeyboard.ThemeGalleryActivity" />
+    </Preference>
+
     <CheckBoxPreference
             android:key="qbar_enabled"
             android:title="@string/title_qbar"

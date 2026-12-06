@@ -1478,6 +1478,7 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
         mMiniKeyboard.mGestureDetector = null;
 
         mMiniKeyboard.setPopupParent(this);
+        applyQThemeToPopup(container, mMiniKeyboard);
 
         mMiniKeyboardContainer = container;
     }
@@ -1631,6 +1632,55 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
     /** QYN: theme colours for the Q Bar. */
     public int getKeyTextColor() { return mKeyTextColor; }
     public int getKeyHintColor() { return mKeyHintColor; }
+
+    // ---- Qboard theme engine -----------------------------------------------------
+    private QTheme mQTheme;
+
+    /** Accent colour for the Q Bar: the theme's accent, or Qboard amber. */
+    public int getThemeAccent() {
+        return mQTheme != null ? mQTheme.accent : 0xFFFF9F0A;
+    }
+
+    /** Draw this keyboard with a theme-engine theme (see QTheme). */
+    public void applyQTheme(QTheme t) {
+        mQTheme = t;
+        if (t == null) return;
+        setBackgroundColor(t.background);
+        mKeyBackground = QKeyDrawable.keyBackground(getResources(), t);
+        mKeyTextColor = t.keyText;
+        mKeyHintColor = t.keyHint;
+        mKeyCursorColor = t.keyText;
+        mKeyPressedTextColor = 0;
+        // Tint the key icons (shift, delete, return ...) with the text colour.
+        mInvertSymbols = false;
+        mRecolorSymbols = true;
+        mShadowRadius = 0;
+        mShadowColor = 0;
+        android.graphics.drawable.GradientDrawable preview = new android.graphics.drawable.GradientDrawable();
+        preview.setColor(t.popup);
+        preview.setCornerRadius(10 * getResources().getDisplayMetrics().density);
+        mKeyPreviewBackground = preview;
+        if (mPreviewText != null) mPreviewText.setTextColor(t.keyText);
+        mMiniKeyboardContainer = null;   // re-inflate the long-press popup with the theme
+        mMiniKeyboard = null;
+        invalidateAllKeys();
+    }
+
+    /** Theme the long-press popup keyboard and its panel. */
+    private void applyQThemeToPopup(View container, LatinKeyboardBaseView mini) {
+        if (mQTheme == null) return;
+        QTheme t = mQTheme;
+        android.graphics.drawable.GradientDrawable panel = new android.graphics.drawable.GradientDrawable();
+        panel.setColor(t.popup);
+        panel.setCornerRadius(10 * getResources().getDisplayMetrics().density);
+        container.setBackgroundDrawable(panel);
+        mini.mKeyBackground = QKeyDrawable.popupKeyBackground(getResources(), t);
+        mini.mKeyTextColor = t.keyText;
+        mini.mKeyHintColor = t.keyHint;
+        mini.mKeyPressedTextColor = QTheme.contrastOn(t.accent);
+        mini.mInvertSymbols = false;
+        mini.mRecolorSymbols = true;
+    }
 
     private static boolean isSettingsKey(Key key) {
         return key.codes != null && key.codes.length > 0

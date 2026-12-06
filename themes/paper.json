@@ -1,0 +1,24 @@
+{
+  "format": "qboard-theme",
+  "version": 1,
+  "name": "Paper",
+  "author": "Qboard",
+  "license": "CC0-1.0",
+  "colors": {
+    "background": "#ECE6DA",
+    "key": "#FBF8F2",
+    "keyPressed": "#DDD3C2",
+    "functionKey": "#D8CFBF",
+    "functionKeyPressed": "#FBF8F2",
+    "keyText": "#2B2620",
+    "keyHint": "#8C8273",
+    "accent": "#C2410C",
+    "keyShadow": "#40766A59",
+    "popup": "#FBF8F2"
+  },
+  "shape": {
+    "keyRadius": 4,
+    "keyGap": 2.5,
+    "shadow": true
+  }
+}

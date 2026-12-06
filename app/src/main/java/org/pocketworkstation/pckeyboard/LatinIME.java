@@ -2979,7 +2979,7 @@ public class LatinIME extends InputMethodService implements
                 bg = lum > 128 ? 0xFF262628 : 0xFFD1D3D9;
             }
             if ((bg >>> 24) < 0xFF) bg = bg | 0xFF000000;
-            mQBar.setColors(bg, fg, 0xFFFF9F0A);
+            mQBar.setColors(bg, fg, kv.getThemeAccent());
         }
         refreshQBarItems(attr);
     }

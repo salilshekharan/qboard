@@ -60,6 +60,14 @@
             android:persistent="true"
             android:title="@string/title_top_row_scale" />
         
+    <Preference
+            android:key="theme_gallery_view"
+            android:title="@string/title_theme_gallery"
+            android:summary="@string/summary_theme_gallery">
+        <intent android:targetPackage="com.qyn.keyboard"
+                android:targetClass="org.pocketworkstation.pckeyboard.ThemeGalleryActivity" />
+    </Preference>
+
         <org.pocketworkstation.pckeyboard.AutoSummaryListPreference
             android:defaultValue="0"
             android:entries="@array/keyboard_layout_modes"

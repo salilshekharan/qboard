@@ -47,6 +47,9 @@
             </intent-filter>
         </activity>
 
+        <activity android:name="ThemeGalleryActivity"
+                android:exported="false" android:label="@string/title_theme_gallery" />
+
         <activity android:name="LatinIMESettings"
                 android:exported="true" android:label="@string/english_ime_settings">
             <intent-filter>

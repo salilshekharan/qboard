@@ -73,6 +73,7 @@ public class KeyboardSwitcher implements
         R.layout.input_material_black,
         R.layout.input_qyn_light,
         R.layout.input_qyn_dark,
+        R.layout.input_qyn_custom,  // 10: Qboard theme engine (ThemeManager)
     };
 
     // Tables which contains resource ids for each character theme color
@@ -639,6 +640,9 @@ public class KeyboardSwitcher implements
                             mLayoutId + "," + newLayout, e);
                 }
             }
+            if (newLayout == ThemeManager.CUSTOM_LAYOUT_ID) {
+                mInputView.applyQTheme(ThemeManager.loadSelected(mInputMethodService));
+            }
             mInputView.setExtensionLayoutResId(THEMES[newLayout]);
             mInputView.setOnKeyboardActionListener(mInputMethodService);
             mInputView.setPadding(0, 0, 0, 0);
@@ -659,6 +663,8 @@ public class KeyboardSwitcher implements
         if (PREF_KEYBOARD_LAYOUT.equals(key)) {
             changeLatinKeyboardView(Integer.valueOf(sharedPreferences
                     .getString(key, DEFAULT_LAYOUT_ID)), true);
+        } else if (ThemeManager.PREF_CUSTOM_THEME.equals(key)) {
+            if (mLayoutId == ThemeManager.CUSTOM_LAYOUT_ID) recreateInputView();
         } else if (LatinIMESettings.PREF_SETTINGS_KEY.equals(key)) {
             updateSettingsKeyState(sharedPreferences);
             recreateInputView();

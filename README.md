@@ -22,14 +22,34 @@ time or release schedule. The app is provided as-is, without warranty (see
 Qboard has no internet permission and does not collect, store or send
 what you type anywhere.
 
+## Features
+
+- **Q Bar**: an always-on bar above the keys. It shows word suggestions and
+  next-word predictions while you type. The rest of the time it shows quick
+  tools: emoji, an autocorrect toggle, paste, layout switch, settings and hide
+  keyboard. It adds media controls when music is playing, and quick chips in
+  email, web-address and terminal fields. Tap **Q** to switch between them.
+- **Built-in English dictionary**: about 166,000 words and 74,000 next-word
+  pairs, including modern slang. It learns your words and phrases on the
+  device only. See [dictionaries/README.md](dictionaries/README.md).
+- **Automatic key size**: keys stay well-proportioned on tall, narrow and
+  foldable screens.
+- Every Hacker's Keyboard feature: full 5-row layouts with Ctrl, Alt, Esc,
+  Tab and arrow keys.
+
 ## Themes
 
-Settings → Theme and label settings → Keyboard Theme:
+**Settings → Themes** opens a gallery with live previews:
 
-- **Classic** (default) — the original Hacker's Keyboard look.
-- **Qboard Light** / **Qboard Dark** — iOS-inspired rounded keys, gray function keys,
-  white preview balloon and blue-highlight long-press popup.
-- All other original Hacker's Keyboard themes remain available.
+- **Qboard Light** / **Qboard Dark**: iOS-inspired rounded keys, gray function
+  keys, white preview balloon and blue-highlight long-press popup.
+- **Community themes** from the [themes/](themes/) folder (Midnight, Forest,
+  Sakura, Solar Dark, Paper, Neon Mint, …), built into the app.
+- **Import theme file**: load any Qboard theme `.json` from your phone. The
+  [theme format](themes/README.md) is a small JSON file, and contributions are
+  welcome.
+- **Classic** and the other original Hacker's Keyboard themes remain under
+  Settings → Theme and label settings.
 
 ## Voice input
 

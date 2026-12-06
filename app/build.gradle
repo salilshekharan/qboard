@@ -64,6 +64,21 @@ android {
     }
 }
 
+// Bundle the community themes from the repository's themes/ folder as
+// assets/themes/*.json (see themes/README.md).
+def qboardThemesDir = layout.buildDirectory.dir('generated/qboardThemes')
+def copyQboardThemes = tasks.register('copyQboardThemes', Copy) {
+    from(rootProject.file('themes')) { include '*.json' }
+    into(qboardThemesDir.map { it.dir('themes') })
+}
+android.sourceSets.main.assets.srcDir(qboardThemesDir)
+tasks.matching { it.name.startsWith('merge') && it.name.endsWith('Assets') }.configureEach {
+    dependsOn copyQboardThemes
+}
+tasks.matching { it.name.startsWith('lintVital') || it.name.startsWith('generate') && it.name.contains('Lint') }.configureEach {
+    dependsOn copyQboardThemes
+}
+
 dependencies {
     implementation 'androidx.core:core:1.13.1'
 }

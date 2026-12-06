@@ -1,0 +1,24 @@
+{
+  "format": "qboard-theme",
+  "version": 1,
+  "name": "Neon Mint",
+  "author": "Qboard",
+  "license": "CC0-1.0",
+  "colors": {
+    "background": "#000000",
+    "key": "#121212",
+    "keyPressed": "#1F2A27",
+    "functionKey": "#0A0A0A",
+    "functionKeyPressed": "#121212",
+    "keyText": "#E6FFF7",
+    "keyHint": "#5EEAD4",
+    "accent": "#2DF5B8",
+    "keyShadow": "#00000000",
+    "popup": "#151F1C"
+  },
+  "shape": {
+    "keyRadius": 10,
+    "keyGap": 3.5,
+    "shadow": false
+  }
+}

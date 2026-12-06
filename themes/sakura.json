@@ -1,0 +1,24 @@
+{
+  "format": "qboard-theme",
+  "version": 1,
+  "name": "Sakura",
+  "author": "Qboard",
+  "license": "CC0-1.0",
+  "colors": {
+    "background": "#F6E3E8",
+    "key": "#FFFFFF",
+    "keyPressed": "#F1C4D0",
+    "functionKey": "#EBC7D1",
+    "functionKeyPressed": "#FFFFFF",
+    "keyText": "#4A2731",
+    "keyHint": "#A9798A",
+    "accent": "#E05A86",
+    "keyShadow": "#33A0506A",
+    "popup": "#FFFFFF"
+  },
+  "shape": {
+    "keyRadius": 9,
+    "keyGap": 3,
+    "shadow": true
+  }
+}

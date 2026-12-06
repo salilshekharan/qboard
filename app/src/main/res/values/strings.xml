@@ -372,6 +372,22 @@
     <string name="layout_material_light" translatable="false">Material Light</string>
     <string name="layout_qyn_light" translatable="false">Qboard Light</string>
     <string name="layout_qyn_dark" translatable="false">Qboard Dark</string>
+    <string name="layout_custom">Custom (from theme gallery)</string>
+    <string name="title_theme_gallery">Themes</string>
+    <string name="summary_theme_gallery">Browse, preview and import keyboard themes</string>
+    <string name="theme_gallery_import">Import theme file</string>
+    <string name="theme_gallery_more">Get more themes</string>
+    <string name="theme_gallery_more_summary">Community themes live in the themes/ folder of the Qboard repository. Download a .json theme and import it here, or contribute your own.</string>
+    <string name="theme_gallery_active">In use</string>
+    <string name="theme_gallery_imported">Imported</string>
+    <string name="theme_gallery_bundled">Community</string>
+    <string name="theme_gallery_builtin">Built-in</string>
+    <string name="theme_gallery_delete_title">Delete theme?</string>
+    <string name="theme_gallery_delete">Delete</string>
+    <string name="theme_gallery_cancel">Cancel</string>
+    <string name="theme_gallery_import_failed">Could not import theme</string>
+    <string name="theme_gallery_imported_ok">Theme imported</string>
+    <string name="theme_gallery_classic">Classic themes (Gingerbread, Material, Stone …) are under Theme and label settings.</string>
 
     <string-array name="keyboard_layout_modes" translatable="false">
         <item>@string/layout_ics</item>
@@ -384,6 +400,7 @@
         <item>@string/layout_gingerbread</item>
         <item>@string/layout_stone_bold</item>
         <item>@string/layout_trans_neon</item>
+        <item>@string/layout_custom</item>
     </string-array>
 
     <!--
@@ -403,6 +420,7 @@
         <item>1</item>
         <item>2</item>
         <item>3</item>
+        <item>10</item>
     </string-array>
 
     <string name="subtype_mode_keyboard">keyboard</string>

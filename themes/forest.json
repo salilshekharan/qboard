@@ -1,0 +1,24 @@
+{
+  "format": "qboard-theme",
+  "version": 1,
+  "name": "Forest",
+  "author": "Qboard",
+  "license": "CC0-1.0",
+  "colors": {
+    "background": "#14231C",
+    "key": "#25392E",
+    "keyPressed": "#34503F",
+    "functionKey": "#1B2C23",
+    "functionKeyPressed": "#25392E",
+    "keyText": "#E8F3EC",
+    "keyHint": "#8FB39C",
+    "accent": "#7BD389",
+    "keyShadow": "#99000000",
+    "popup": "#2C4436"
+  },
+  "shape": {
+    "keyRadius": 6,
+    "keyGap": 3,
+    "shadow": true
+  }
+}
