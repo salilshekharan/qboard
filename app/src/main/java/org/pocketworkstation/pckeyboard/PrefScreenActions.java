@@ -17,31 +17,10 @@
 // Modified for Qboard (2026); see NOTICE.
 package org.pocketworkstation.pckeyboard;
 
-import android.app.backup.BackupManager;
-import android.content.SharedPreferences;
-import android.os.Bundle;
-import android.preference.PreferenceActivity;
-
-public class PrefScreenActions extends PreferenceActivity
-        implements SharedPreferences.OnSharedPreferenceChangeListener {
-
+/** Gestures page, kept as its own activity so existing shortcuts keep working. */
+public class PrefScreenActions extends LatinIMESettings {
     @Override
-    protected void onCreate(Bundle icicle) {
-        super.onCreate(icicle);
-        EdgeToEdge.applySystemBarPadding(this);
-        addPreferencesFromResource(R.xml.prefs_actions);
-        SharedPreferences prefs = getPreferenceManager().getSharedPreferences();
-        prefs.registerOnSharedPreferenceChangeListener(this);
-    }
-
-    @Override
-    protected void onDestroy() {
-        getPreferenceManager().getSharedPreferences().unregisterOnSharedPreferenceChangeListener(
-                this);
-        super.onDestroy();
-    }
-
-    public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
-        (new BackupManager(this)).dataChanged();
+    protected String defaultPage() {
+        return PAGE_GESTURES;
     }
 }

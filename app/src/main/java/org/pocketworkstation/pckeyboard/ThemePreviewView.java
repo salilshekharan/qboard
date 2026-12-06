@@ -51,6 +51,21 @@ public class ThemePreviewView extends View {
         invalidate();
     }
 
+    private String mDemoText;
+    private char mDemoKey;
+
+    /** Show text being "typed" in the Q Bar and light up the key for {@code key}. */
+    public void setDemo(String typed, char key) {
+        mDemoText = typed;
+        mDemoKey = key;
+        invalidate();
+    }
+
+    public void releaseDemoKey() {
+        mDemoKey = 0;
+        invalidate();
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int w = MeasureSpec.getSize(widthMeasureSpec);
@@ -79,9 +94,24 @@ public class ThemePreviewView extends View {
         mText.setTextSize(qr * 1.25f);
         mText.setColor(QTheme.contrastOn(t.accent));
         drawCentered(canvas, "Q", barH * 0.6f, barH * 0.55f);
-        mPaint.setColor((t.keyText & 0x00FFFFFF) | 0x66000000);
-        for (int i = 0; i < 5; i++) {
-            canvas.drawCircle(barH * 1.6f + i * barH * 0.9f, barH * 0.55f, qr * 0.42f, mPaint);
+        if (mDemoText != null && mDemoText.length() > 0) {
+            // The word being typed, with a blinking-cursor-free, calm look.
+            mText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            mText.setTextSize(barH * 0.52f);
+            mText.setColor(t.keyText);
+            mText.setTextAlign(Paint.Align.LEFT);
+            Paint.FontMetrics fm = mText.getFontMetrics();
+            canvas.drawText(mDemoText, barH * 1.35f, barH * 0.55f - (fm.ascent + fm.descent) / 2f, mText);
+            float tw = mText.measureText(mDemoText);
+            mPaint.setColor(t.accent);
+            mRect.set(barH * 1.35f + tw + 2 * d, barH * 0.26f, barH * 1.35f + tw + 4 * d, barH * 0.84f);
+            canvas.drawRoundRect(mRect, d, d, mPaint);
+            mText.setTextAlign(Paint.Align.CENTER);
+        } else {
+            mPaint.setColor((t.keyText & 0x00FFFFFF) | 0x66000000);
+            for (int i = 0; i < 5; i++) {
+                canvas.drawCircle(barH * 1.6f + i * barH * 0.9f, barH * 0.55f, qr * 0.42f, mPaint);
+            }
         }
 
         // Keys.
@@ -104,13 +134,15 @@ public class ThemePreviewView extends View {
             }
             for (int i = 0; i < row.length(); i++) {
                 float x = x0 + i * colW;
-                drawKey(canvas, x, y, x + colW, y + rowH, gap, radius, t.key,
+                boolean down = mDemoKey == row.charAt(i);
+                drawKey(canvas, x, y, x + colW, y + rowH, gap, radius, down ? t.accent : t.key,
                         String.valueOf(row.charAt(i)), t);
             }
         }
         float y = top + 3 * rowH;
         drawKey(canvas, gap, y, gap + colW * 1.5f, y + rowH, gap, radius, t.functionKey, "123", t);
-        drawKey(canvas, gap + colW * 1.5f, y, w - gap - colW * 1.5f, y + rowH, gap, radius, t.key, "", t);
+        drawKey(canvas, gap + colW * 1.5f, y, w - gap - colW * 1.5f, y + rowH, gap, radius,
+                mDemoKey == ' ' ? t.keyPressed : t.key, "", t);
         drawKey(canvas, w - gap - colW * 1.5f, y, w - gap, y + rowH, gap, radius, t.functionKey, "↵", t);
     }
 
@@ -127,7 +159,7 @@ public class ThemePreviewView extends View {
         mRect.set(il, it, ir, ib);
         c.drawRoundRect(mRect, radius, radius, mPaint);
         if (label.length() > 0) {
-            mText.setColor(th.keyText);
+            mText.setColor(face == th.accent ? QTheme.contrastOn(th.accent) : th.keyText);
             drawCentered(c, label, (il + ir) / 2f, (it + ib) / 2f);
         }
     }

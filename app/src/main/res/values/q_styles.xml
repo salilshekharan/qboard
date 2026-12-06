@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Window style for Qboard's own screens. Colours are applied at runtime
+     from the active keyboard theme (see QUi), so no preview window is shown. -->
+<resources>
+    <style name="QApp" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentTransitions">false</item>
+        <item name="android:colorAccent">@color/qyn_accent</item>
+    </style>
+</resources>

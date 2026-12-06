@@ -142,6 +142,8 @@ public class AutoDictionary extends ExpandableDictionary {
         final int length = word.length();
         // Don't add very short or very long words.
         if (length < 2 || length > getMaxWordLength()) return;
+        // Don't quietly re-learn a word the user removed.
+        if (QWords.isHidden(word)) return;
         if (mIme.getCurrentWord().isAutoCapitalized()) {
             // Remove caps before adding
             word = Character.toLowerCase(word.charAt(0)) + word.substring(1);
@@ -159,6 +161,16 @@ public class AutoDictionary extends ExpandableDictionary {
             // Write a null frequency if it is to be deleted from the db
             mPendingWrites.put(word, freq == 0 ? null : new Integer(freq));
         }
+    }
+
+    /** Qboard: drop a learned word from the database (the user removed it). */
+    public void forgetWord(String word) {
+        synchronized (mPendingWritesLock) {
+            mPendingWrites.put(word, null);
+            String lower = word.toLowerCase();
+            if (!lower.equals(word)) mPendingWrites.put(lower, null);
+        }
+        flushPendingWrites();
     }
 
     /**
@@ -236,14 +248,21 @@ public class AutoDictionary extends ExpandableDictionary {
             SQLiteDatabase db = mDbHelper.getWritableDatabase();
             // Write all the entries to the db
             Set<Entry<String,Integer>> mEntries = mMap.entrySet();
-            for (Entry<String,Integer> entry : mEntries) {
-                Integer freq = entry.getValue();
-                db.delete(AUTODICT_TABLE_NAME, COLUMN_WORD + "=? AND " + COLUMN_LOCALE + "=?",
-                        new String[] { entry.getKey(), mLocale });
-                if (freq != null) {
-                    db.insert(AUTODICT_TABLE_NAME, null,
-                            getContentValues(entry.getKey(), freq, mLocale));
+            // One transaction: a single disk sync instead of one per word.
+            db.beginTransaction();
+            try {
+                for (Entry<String,Integer> entry : mEntries) {
+                    Integer freq = entry.getValue();
+                    db.delete(AUTODICT_TABLE_NAME, COLUMN_WORD + "=? AND " + COLUMN_LOCALE + "=?",
+                            new String[] { entry.getKey(), mLocale });
+                    if (freq != null) {
+                        db.insert(AUTODICT_TABLE_NAME, null,
+                                getContentValues(entry.getKey(), freq, mLocale));
+                    }
                 }
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
             }
             return null;
         }

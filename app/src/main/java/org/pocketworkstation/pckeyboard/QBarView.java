@@ -166,19 +166,52 @@ public class QBarView extends LinearLayout {
         if (!mEnabled) return;
         mShowingToolbar = true;
         mShowingEmoji = false;
-        mToolbarScroll.setVisibility(VISIBLE);
-        mEmojiScroll.setVisibility(GONE);
-        mCandidates.setVisibility(INVISIBLE);
-        mQButton.invalidate();
+        swapTo(mToolbarScroll);
+        mQButton.setOn(true);
     }
 
     public void showSuggestions() {
         mShowingToolbar = false;
         mShowingEmoji = false;
-        mToolbarScroll.setVisibility(GONE);
-        mEmojiScroll.setVisibility(GONE);
-        mCandidates.setVisibility(VISIBLE);
-        mQButton.invalidate();
+        swapTo(mCandidates);
+        mQButton.setOn(false);
+    }
+
+    /** Bring one of the bar's three faces forward with a quick rise-and-fade. */
+    private void swapTo(View in) {
+        View[] faces = { mCandidates, mToolbarScroll, mEmojiScroll };
+        for (View v : faces) {
+            if (v == in || v == null) continue;
+            v.animate().cancel();
+            v.setAlpha(1f);
+            v.setTranslationY(0f);
+            v.setVisibility(v == mCandidates ? INVISIBLE : GONE);
+        }
+        boolean wasVisible = in.getVisibility() == VISIBLE;
+        in.animate().cancel();
+        in.setVisibility(VISIBLE);
+        if (!wasVisible && isShown()) {
+            in.setAlpha(0f);
+            in.setTranslationY(dp(6));
+            in.animate().alpha(1f).translationY(0f).setDuration(160)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+        } else {
+            in.setAlpha(1f);
+            in.setTranslationY(0f);
+        }
+    }
+
+    /** Let the toolbar buttons arrive one after another (when the user opens it). */
+    private void cascadeToolbar() {
+        int n = Math.min(mToolbar.getChildCount(), 12);
+        for (int i = 0; i < n; i++) {
+            View v = mToolbar.getChildAt(i);
+            v.animate().cancel();
+            v.setAlpha(0f);
+            v.setTranslationX(-dp(12));
+            v.animate().alpha(1f).translationX(0f).setStartDelay(i * 22L).setDuration(200)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+        }
     }
 
     /** Scrolling emoji strip (recent first). Taps send "emoji:<text>"; the back chip returns. */
@@ -204,10 +237,8 @@ public class QBarView extends LinearLayout {
         mShowingToolbar = true;
         mShowingEmoji = true;
         mEmojiScroll.scrollTo(0, 0);
-        mEmojiScroll.setVisibility(VISIBLE);
-        mToolbarScroll.setVisibility(GONE);
-        mCandidates.setVisibility(INVISIBLE);
-        mQButton.invalidate();
+        swapTo(mEmojiScroll);
+        mQButton.setOn(true);
     }
 
     public boolean isShowingEmoji() {
@@ -215,7 +246,12 @@ public class QBarView extends LinearLayout {
     }
 
     public void toggle() {
-        if (mShowingToolbar) showSuggestions(); else showToolbar();
+        if (mShowingToolbar) {
+            showSuggestions();
+        } else {
+            showToolbar();
+            cascadeToolbar();
+        }
     }
 
     public void setItems(List<Item> items) {
@@ -258,6 +294,7 @@ public class QBarView extends LinearLayout {
             LayoutParams lp = new LayoutParams(v.desiredWidth(), LayoutParams.MATCH_PARENT);
             mToolbar.addView(v, lp);
         }
+        if (mQButton != null) mQButton.invalidate();
     }
 
     private int dp(float v) {
@@ -280,6 +317,10 @@ public class QBarView extends LinearLayout {
         private final Paint mCircle = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mText = new Paint(Paint.ANTI_ALIAS_FLAG);
 
+        private float mOn;          // 0 = suggestions showing, 1 = toolbar showing
+        private boolean mTarget;
+        private android.animation.ValueAnimator mAnim;
+
         QButton(Context context) {
             super(context);
             mText.setTextAlign(Paint.Align.CENTER);
@@ -288,17 +329,55 @@ public class QBarView extends LinearLayout {
             setClickable(true);
         }
 
+        /** Fill with the accent colour (toolbar open) or fade back out. */
+        void setOn(boolean on) {
+            if (on == mTarget && mAnim == null) {
+                invalidate();
+                return;
+            }
+            mTarget = on;
+            if (mAnim != null) mAnim.cancel();
+            if (!isShown()) {
+                mOn = on ? 1f : 0f;
+                mAnim = null;
+                invalidate();
+                return;
+            }
+            mAnim = android.animation.ValueAnimator.ofFloat(mOn, on ? 1f : 0f);
+            mAnim.setDuration(200);
+            mAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+                public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                    mOn = (Float) a.getAnimatedValue();
+                    invalidate();
+                }
+            });
+            mAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(android.animation.Animator a) {
+                    if (mAnim == a) mAnim = null;
+                }
+            });
+            mAnim.start();
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             float w = getWidth(), h = getHeight();
-            float r = Math.min(w, h) * 0.36f;
-            int fill = mShowingToolbar ? mAccent : withAlpha(mFg, 0x1F);
-            mCircle.setColor(fill);
+            // A small swell half-way through the change gives the tap some life.
+            float swell = (float) Math.sin(Math.PI * mOn) * 0.07f;
+            float r = Math.min(w, h) * (0.36f + swell) * (isPressed() ? 0.93f : 1f);
+            mCircle.setColor(QUi.mix(withAlpha(mFg, 0x1F), mAccent, mOn));
             canvas.drawCircle(w / 2f, h / 2f, r, mCircle);
-            mText.setColor(mShowingToolbar ? contrastOn(mAccent) : mFg);
+            mText.setColor(QUi.mix(mFg, contrastOn(mAccent), mOn));
             mText.setTextSize(r * 1.25f);
             Paint.FontMetrics fm = mText.getFontMetrics();
             canvas.drawText("Q", w / 2f, h / 2f - (fm.ascent + fm.descent) / 2f, mText);
+        }
+
+        @Override
+        protected void drawableStateChanged() {
+            super.drawableStateChanged();
+            invalidate();
         }
     }
 

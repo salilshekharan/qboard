@@ -40,7 +40,10 @@
             <meta-data android:name="android.view.im" android:resource="@xml/method" />
         </service>
 
-        <activity android:name="Main" android:exported="true" android:label="@string/english_ime_name">
+        <activity android:name="Main"
+                android:theme="@style/QApp"
+                android:hardwareAccelerated="true"
+                android:windowSoftInputMode="adjustResize|stateHidden" android:exported="true" android:label="@string/english_ime_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -48,9 +51,15 @@
         </activity>
 
         <activity android:name="ThemeGalleryActivity"
+                android:theme="@style/QApp"
+                android:hardwareAccelerated="true"
+                android:windowSoftInputMode="adjustResize|stateHidden"
                 android:exported="false" android:label="@string/title_theme_gallery" />
 
         <activity android:name="LatinIMESettings"
+                android:theme="@style/QApp"
+                android:hardwareAccelerated="true"
+                android:windowSoftInputMode="adjustResize|stateHidden"
                 android:exported="true" android:label="@string/english_ime_settings">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -60,6 +69,9 @@
         </activity>
 
         <activity android:name="InputLanguageSelection"
+                android:theme="@style/QApp"
+                android:hardwareAccelerated="true"
+                android:windowSoftInputMode="adjustResize|stateHidden"
                 android:exported="false"
                 android:label="@string/language_selection_title">
             <intent-filter>
@@ -70,6 +82,9 @@
         </activity>
 
         <activity android:name="PrefScreenActions"
+                android:theme="@style/QApp"
+                android:hardwareAccelerated="true"
+                android:windowSoftInputMode="adjustResize|stateHidden"
                 android:exported="false"
                 android:label="@string/pref_screen_actions_title">
             <intent-filter>
@@ -80,6 +95,9 @@
         </activity>
             
         <activity android:name="PrefScreenView"
+                android:theme="@style/QApp"
+                android:hardwareAccelerated="true"
+                android:windowSoftInputMode="adjustResize|stateHidden"
                 android:exported="false"
                 android:label="@string/pref_screen_actions_title">
             <intent-filter>
@@ -90,6 +108,9 @@
         </activity>
 
         <activity android:name="PrefScreenFeedback"
+                android:theme="@style/QApp"
+                android:hardwareAccelerated="true"
+                android:windowSoftInputMode="adjustResize|stateHidden"
                 android:exported="false"
                 android:label="@string/pref_screen_feedback_title">
             <intent-filter>

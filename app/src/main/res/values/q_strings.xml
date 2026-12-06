@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text for Qboard's home and settings screens (2.0). -->
+<resources>
+    <string name="q_back">Back</string>
+    <string name="q_save">Save</string>
+    <string name="q_cancel">Cancel</string>
+    <string name="q_ok">OK</string>
+    <string name="q_try_hint">Try your keyboard here</string>
+
+    <!-- Home -->
+    <string name="q_tagline">Every key a real keyboard has, with the look you choose. Tap to change the theme.</string>
+    <string name="q_home_personalize">Make it yours</string>
+    <string name="q_home_typing">Typing</string>
+    <string name="q_home_more">More</string>
+    <string name="q_privacy_short">Qboard has no internet access. What you type never leaves this device.</string>
+
+    <string name="q_setup_enable">Turn on Qboard</string>
+    <string name="q_setup_enable_summary">Switch Qboard on in your phone\'s keyboard list. Android shows a standard warning for every keyboard.</string>
+    <string name="q_setup_enable_action">Turn on</string>
+    <string name="q_setup_select">Switch to Qboard</string>
+    <string name="q_setup_select_summary">Choose Qboard as the keyboard you type with.</string>
+    <string name="q_setup_select_action">Switch</string>
+    <string name="q_setup_ready">Qboard is your keyboard</string>
+    <string name="q_setup_ready_summary">Tap the field at the bottom to try it.</string>
+
+    <!-- Pages -->
+    <string name="q_page_look">Look and layout</string>
+    <string name="q_page_look_summary">Size, rows, key labels and the Q Bar</string>
+    <string name="q_page_typing">Suggestions and corrections</string>
+    <string name="q_page_typing_summary">Word suggestions, autocorrect and capitals</string>
+    <string name="q_page_keys">Keys and long-press</string>
+    <string name="q_page_keys_summary">Long-press popups, special and modifier keys</string>
+    <string name="q_page_feedback">Sound and vibration</string>
+    <string name="q_page_feedback_summary">What you feel, hear and see on each key press</string>
+    <string name="q_page_gestures">Gestures</string>
+    <string name="q_page_gestures_summary">Swipes on the keyboard and volume-key actions</string>
+    <string name="q_page_advanced">Advanced</string>
+    <string name="q_page_advanced_summary">Full-screen mode, terminal fixes and debugging</string>
+    <string name="q_page_about">About Qboard</string>
+    <string name="q_languages_summary">Keyboard layouts and dictionaries</string>
+
+    <!-- Sections -->
+    <string name="q_sec_size">Size</string>
+    <string name="q_sec_layout">Rows</string>
+    <string name="q_sec_labels">Key labels</string>
+    <string name="q_sec_suggestions">Suggestions</string>
+    <string name="q_sec_corrections">Corrections</string>
+    <string name="q_sec_capitals">Capitals</string>
+    <string name="q_sec_special_keys">Special keys</string>
+    <string name="q_sec_modifiers">Ctrl, Alt and Meta</string>
+    <string name="q_sec_vibration">Vibration</string>
+    <string name="q_sec_sound">Sound</string>
+    <string name="q_sec_visual">On screen</string>
+    <string name="q_sec_rendering">Drawing</string>
+    <string name="q_sec_privacy">Privacy</string>
+    <string name="q_sec_project">Project</string>
+    <string name="q_sec_credits">Credits</string>
+    <string name="q_sec_more_themes">More themes</string>
+    <string name="q_sec_classic_themes">Classic looks</string>
+
+    <!-- Notes and summaries -->
+    <string name="q_punctuation_message">These characters appear in the suggestion bar after you finish a word.</string>
+    <string name="q_privacy_learning">Suggestions come from a dictionary built into Qboard and from the words you type. Everything is learned and stored on this device only.</string>
+    <string name="q_auto_cap_summary">Start sentences with a capital letter</string>
+    <string name="q_modifiers_note">These choose which key code apps receive when Ctrl, Alt or Meta is pressed on its own. Most people never need to change them.</string>
+    <string name="q_popup_summary">Show the letter in a bubble above your finger</string>
+    <string name="q_gestures_note">Swipe across the keys in a direction to run its action.</string>
+
+    <!-- Suggestion bar: keeping and removing words -->
+    <string name="q_word_add">Add to dictionary</string>
+    <string name="q_word_added">Added %1$s</string>
+    <string name="q_word_remove">Remove %1$s</string>
+    <string name="q_word_removed">Removed %1$s</string>
+
+    <!-- Your words -->
+    <string name="q_page_words">Your words</string>
+    <string name="q_page_words_summary">Words you added and suggestions you removed</string>
+    <string name="q_words_note">While typing: tap a word Qboard doesn\'t know to keep it, then tap Add to dictionary. Touch and hold any suggestion to remove it.</string>
+    <string name="q_words_added">Added words</string>
+    <string name="q_words_add">Add a word</string>
+    <string name="q_words_add_message">Qboard will suggest this word and stop correcting it.</string>
+    <string name="q_words_none_added">No words added yet.</string>
+    <string name="q_words_delete_title">Delete %1$s?</string>
+    <string name="q_words_delete_message">Qboard will forget this word and may correct it again.</string>
+    <string name="q_words_delete">Delete</string>
+    <string name="q_words_hidden">Removed suggestions</string>
+    <string name="q_words_none_hidden">Nothing removed. Touch and hold a suggestion while typing to stop Qboard offering it.</string>
+    <string name="q_words_restore_title">Suggest %1$s again?</string>
+    <string name="q_words_restore_message">Qboard will be able to offer this word again.</string>
+    <string name="q_words_restore">Suggest again</string>
+    <string name="q_words_invalid">Use a single word of 2 to 30 letters, with no spaces.</string>
+    <string name="q_words_count_one">1 word</string>
+    <string name="q_words_count">%1$d words</string>
+
+    <!-- Themes -->
+    <string name="q_theme_by">by %1$s</string>
+    <string name="q_theme_import_summary">Add a .json theme from your files</string>
+    <string name="q_theme_more_summary">Community themes in the Qboard repository</string>
+    <string name="q_classic_theme">Hacker\'s Keyboard themes</string>
+    <string name="q_classic_theme_note">The original Gingerbread, Material and Stone looks are still here. Themes above use the newer Qboard theme engine.</string>
+
+    <!-- Languages -->
+    <string name="q_lang_note">Switch on the languages you type in, then slide your finger along the space bar to change between them. With none switched on, Qboard follows your phone\'s language.</string>
+    <string name="q_lang_enabled">Switched on</string>
+    <string name="q_lang_all">All languages</string>
+    <string name="q_lang_5row">5 rows</string>
+    <string name="q_lang_4row">4 rows</string>
+
+    <!-- About -->
+    <string name="q_about_version">Version %1$s</string>
+    <string name="q_privacy_title">Private by design</string>
+    <string name="q_privacy_long">Qboard does not ask for the internet permission, so it cannot send anything anywhere. Suggestions, learned words and settings stay on this device. Contact names are used only if you switch that on.</string>
+    <string name="q_about_source">Source code</string>
+    <string name="q_about_source_summary">Qboard is open source under the Apache 2.0 licence</string>
+    <string name="q_about_themes_summary">Download community themes or share your own</string>
+    <string name="q_about_issue">Report a problem</string>
+    <string name="q_about_issue_summary">Tell us what went wrong or what you would like</string>
+    <string name="q_credit_hk">Hacker\'s Keyboard</string>
+    <string name="q_credit_hk_summary">Qboard is built on Hacker\'s Keyboard by Klaus Weidner and the Android Open Source Project keyboard.</string>
+    <string name="q_credit_dict">English dictionary</string>
+    <string name="q_credit_dict_summary">Word list built from open sources and shared under CC BY-SA.</string>
+    <string name="q_credit_font">Gugi typeface</string>
+    <string name="q_credit_font_summary">Key labels in Qboard themes use Gugi, under the SIL Open Font License.</string>
+    <string name="q_license_note">See the NOTICE file in the source code for full licence details.</string>
+</resources>

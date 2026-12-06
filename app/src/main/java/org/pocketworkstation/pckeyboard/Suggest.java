@@ -260,7 +260,7 @@ public class Suggest implements Dictionary.WordCallback {
                     prevWordForBigram = lowerPrevWord;
                 }
                 if (mUserBigramDictionary != null) {
-                    mUserBigramDictionary.getBigrams(wordComposer, prevWordForBigram, this,
+                    mUserBigramDictionary.getBigrams(wordComposer, lowerPrevWord, this,
                             mNextLettersFrequencies);
                 }
                 if (mContactsDictionary != null) {
@@ -315,12 +315,19 @@ public class Suggest implements Dictionary.WordCallback {
         if (mOriginalWord != null) {
             mSuggestions.add(0, mOriginalWord.toString());
         }
+        promoteDoubledLetter(wordComposer);
 
         // Check if the first suggestion has a minimum number of characters in common
         if (wordComposer.size() > 1 && mSuggestions.size() > 1
                 && (mCorrectionMode == CORRECTION_FULL
                 || mCorrectionMode == CORRECTION_FULL_BIGRAM)) {
             if (!haveSufficientCommonality(mLowerOriginalWord, mSuggestions.get(1))) {
+                mHaveCorrection = false;
+            }
+            // Qboard: a candidate much longer than what was typed is a
+            // completion ("tomor" -> "tomorrow"), not a correction. Offer it in
+            // the bar, but don't insert it when space is pressed.
+            if (mSuggestions.get(1).length() > mLowerOriginalWord.length() + 1) {
                 mHaveCorrection = false;
             }
         }
@@ -351,6 +358,64 @@ public class Suggest implements Dictionary.WordCallback {
         }
         removeDupes();
         return mSuggestions;
+    }
+
+    /**
+     * Qboard: leaving out one of a pair of letters ("helo", "wil", "bok") is a
+     * far commoner slip than hitting a neighbouring key, so when such a word is
+     * among the top candidates it goes first ("hello" before "help").
+     */
+    private void promoteDoubledLetter(WordComposer wordComposer) {
+        if (wordComposer.size() < 2 || mSuggestions.isEmpty() || mOriginalWord == null) return;
+        if (mSuggestions.size() > 1
+                && isDoubledLetterOf(mLowerOriginalWord, mSuggestions.get(1))) return;
+        if (isValidWord(mOriginalWord) || isValidWord(mLowerOriginalWord)) return;
+        final int limit = Math.min(mSuggestions.size(), 4);
+        for (int j = 2; j < limit; j++) {
+            if (isDoubledLetterOf(mLowerOriginalWord, mSuggestions.get(j))) {
+                mSuggestions.add(1, mSuggestions.remove(j));
+                return;
+            }
+        }
+        // The dictionary's own search often doesn't reach these at all, so
+        // try each letter doubled and see whether that makes a real word.
+        final String typed = mLowerOriginalWord;
+        final int n = typed.length();
+        if (n < 4 || n >= APPROX_MAX_WORD_LENGTH - 1) return;
+        for (int i = n - 1; i >= 0; i--) {
+            final char c = typed.charAt(i);
+            if (!Character.isLetter(c)) continue;
+            if (i + 1 < n && typed.charAt(i + 1) == c) continue;   // same word as the next try
+            String word = typed.substring(0, i + 1) + c + typed.substring(i + 1);
+            if (!mMainDict.isValidWord(word) || QWords.isHidden(word)) continue;
+            if (mIsAllUpperCase) {
+                word = word.toUpperCase();
+            } else if (mIsFirstCharCapitalized) {
+                word = Character.toUpperCase(word.charAt(0)) + word.substring(1);
+            }
+            mSuggestions.add(1, word);
+            if (mCorrectionMode == CORRECTION_FULL || mCorrectionMode == CORRECTION_FULL_BIGRAM) {
+                mHaveCorrection = true;
+            }
+            return;
+        }
+    }
+
+    /** True if dropping one letter of a doubled pair from candidate gives typed. */
+    private static boolean isDoubledLetterOf(String typedLower, CharSequence candidate) {
+        final int n = typedLower.length();
+        if (candidate == null || candidate.length() != n + 1) return false;
+        int i = 0;
+        while (i < n && typedLower.charAt(i) == Character.toLowerCase(candidate.charAt(i))) i++;
+        // candidate[i] is the extra letter; it must repeat a neighbour.
+        final char extra = Character.toLowerCase(candidate.charAt(i));
+        final boolean doubled = (i > 0 && Character.toLowerCase(candidate.charAt(i - 1)) == extra)
+                || (i + 1 <= n && Character.toLowerCase(candidate.charAt(i + 1)) == extra);
+        if (!doubled) return false;
+        for (int k = i; k < n; k++) {
+            if (typedLower.charAt(k) != Character.toLowerCase(candidate.charAt(k + 1))) return false;
+        }
+        return true;
     }
 
     public int[] getNextLettersFrequencies() {
@@ -404,6 +469,8 @@ public class Suggest implements Dictionary.WordCallback {
 
     public boolean addWord(final char[] word, final int offset, final int length, int freq,
             final int dicTypeId, final Dictionary.DataType dataType) {
+        // Qboard: words the user removed from suggestions are never offered.
+        if (QWords.hasHidden() && QWords.isHidden(word, offset, length)) return true;
         Dictionary.DataType dataTypeForLog = dataType;
         ArrayList<CharSequence> suggestions;
         int[] priorities;
@@ -522,6 +589,7 @@ public class Suggest implements Dictionary.WordCallback {
                     int dicTypeId, Dictionary.DataType dataType) {
                 String w = new String(word, offset, length);
                 String key = w.toLowerCase();
+                if (QWords.isHidden(key)) return true;
                 int score = boost + freq * scale;
                 Integer old = scores.get(key);
                 if (old == null) {
@@ -539,8 +607,7 @@ public class Suggest implements Dictionary.WordCallback {
         if (mUserBigramDictionary != null) {
             WordComposer empty = new WordComposer();
             Collector user = new Collector(1000, 10);
-            mUserBigramDictionary.getBigrams(empty, prev, user, null);
-            if (!lower.equals(prev)) mUserBigramDictionary.getBigrams(empty, lower, user, null);
+            mUserBigramDictionary.getBigrams(empty, lower, user, null);
         }
         if (mMainDict != null) {
             Collector main = new Collector(0, 1);
@@ -567,8 +634,10 @@ public class Suggest implements Dictionary.WordCallback {
         if (word == null || word.length() == 0) {
             return false;
         }
-        return mMainDict.isValidWord(word)
-                || (mUserDictionary != null && mUserDictionary.isValidWord(word))
+        if (mMainDict.isValidWord(word)) return true;
+        // A learned word the user later removed is a typo again.
+        if (QWords.isHidden(word)) return false;
+        return (mUserDictionary != null && mUserDictionary.isValidWord(word))
                 || (mAutoDictionary != null && mAutoDictionary.isValidWord(word))
                 || (mContactsDictionary != null && mContactsDictionary.isValidWord(word));
     }

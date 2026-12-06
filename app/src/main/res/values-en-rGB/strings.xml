@@ -48,7 +48,7 @@
     <string name="quick_fixes_summary" msgid="3405028402510332373">"Corrects commonly typed mistakes"</string>
     <string name="show_suggestions" msgid="507074425254289133">"Show suggestions"</string>
     <string name="show_suggestions_summary" msgid="1989672863935759654">"Display suggested words while typing"</string>
-    <string name="auto_complete" msgid="1103196318775486023">"Auto-complete"</string>
+    <string name="auto_complete" msgid="1103196318775486023">"Autocorrect"</string>
     <string name="auto_complete_summary" msgid="6113149638718274624">"Spacebar and punctuation automatically insert highlighted word"</string>
     <string name="prefs_settings_key" msgid="4623341240804046498">"Show settings key"</string>
     <string name="settings_key_mode_auto_name" msgid="2993460277873684680">"Automatic"</string>
@@ -139,5 +139,5 @@
     <string name="keyboard_layout" msgid="437433231038683666">"Keyboard Theme"</string>
     <string name="subtype_mode_keyboard" msgid="2242090416595003881">"keyboard"</string>
     <string name="subtype_mode_voice" msgid="4394113125441627771">"voice"</string>
-    <string name="title_hint_mode">Labelled alternative keys</string>
+    <string name="title_hint_mode">Long-press hints on keys</string>
 </resources>

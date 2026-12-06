@@ -39,6 +39,9 @@ public class UserDictionary extends ExpandableDictionary {
     
     private ContentObserver mObserver;
     private String mLocale;
+    // Qboard keeps its own list of added words too, so adding and removing
+    // works even where Android's shared personal dictionary is off limits.
+    private android.content.SharedPreferences.OnSharedPreferenceChangeListener mWordsListener;
 
     public UserDictionary(Context context, String locale) {
         super(context, Suggest.DIC_USER);
@@ -54,6 +57,13 @@ public class UserDictionary extends ExpandableDictionary {
             }
         });
 
+        mWordsListener = new android.content.SharedPreferences.OnSharedPreferenceChangeListener() {
+            public void onSharedPreferenceChanged(android.content.SharedPreferences sp, String key) {
+                setRequiresReload(true);
+            }
+        };
+        QWords.prefs(context).registerOnSharedPreferenceChangeListener(mWordsListener);
+
         loadDictionary();
     }
 
@@ -63,15 +73,53 @@ public class UserDictionary extends ExpandableDictionary {
             getContext().getContentResolver().unregisterContentObserver(mObserver);
             mObserver = null;
         }
+        if (mWordsListener != null) {
+            QWords.prefs(getContext()).unregisterOnSharedPreferenceChangeListener(mWordsListener);
+            mWordsListener = null;
+        }
         super.close();
     }
 
     @Override
     public void loadDictionaryAsync() {
-        Cursor cursor = getContext().getContentResolver()
-                .query(Words.CONTENT_URI, PROJECTION, "(locale IS NULL) or (locale=?)", 
-                        new String[] { mLocale }, null);
+        Cursor cursor = null;
+        try {
+            cursor = getContext().getContentResolver()
+                    .query(Words.CONTENT_URI, PROJECTION, "(locale IS NULL) or (locale=?)",
+                            new String[] { mLocale }, null);
+        } catch (RuntimeException e) {
+            // Android only lets the current keyboard read the shared list.
+        }
+        clearDictionary();
         addWords(cursor);
+        final int maxWordLength = getMaxWordLength();
+        for (String word : QWords.added()) {
+            if (word.length() < maxWordLength) super.addWord(word, 200);
+        }
+    }
+
+    /**
+     * Qboard: take a word out again, from our own list and (where Android
+     * allows it) from the shared personal dictionary.
+     */
+    public synchronized void removeWord(final String word) {
+        deleteFromSystem(getContext(), word);
+        setRequiresReload(true);
+    }
+
+    /** Best effort: also take the word out of Android's shared personal dictionary. */
+    static void deleteFromSystem(Context context, final String word) {
+        final ContentResolver contentResolver = context.getApplicationContext().getContentResolver();
+        new Thread("removeWord") {
+            public void run() {
+                try {
+                    contentResolver.delete(Words.CONTENT_URI, Words.WORD + "=?",
+                            new String[] { word });
+                } catch (RuntimeException e) {
+                    // Not ours to change.
+                }
+            }
+        }.start();
     }
 
     /**
@@ -90,6 +138,7 @@ public class UserDictionary extends ExpandableDictionary {
         if (word.length() >= getMaxWordLength()) return;
 
         super.addWord(word, frequency);
+        QWords.add(getContext(), word);
 
         // Update the user dictionary provider
         final ContentValues values = new ContentValues(5);
@@ -101,7 +150,11 @@ public class UserDictionary extends ExpandableDictionary {
         final ContentResolver contentResolver = getContext().getContentResolver();
         new Thread("addWord") {
             public void run() {
-                contentResolver.insert(Words.CONTENT_URI, values);
+                try {
+                    contentResolver.insert(Words.CONTENT_URI, values);
+                } catch (RuntimeException e) {
+                    // Kept in Qboard's own list regardless.
+                }
             }
         }.start();
 
@@ -121,11 +174,7 @@ public class UserDictionary extends ExpandableDictionary {
     }
 
     private void addWords(Cursor cursor) {
-        if (cursor == null) {
-            Log.w(TAG, "Unexpected null cursor in addWords()");
-            return;
-        }
-        clearDictionary();
+        if (cursor == null) return;
 
         final int maxWordLength = getMaxWordLength();
         if (cursor.moveToFirst()) {
@@ -134,7 +183,7 @@ public class UserDictionary extends ExpandableDictionary {
                 int frequency = cursor.getInt(INDEX_FREQUENCY);
                 // Safeguard against adding really long words. Stack may overflow due
                 // to recursion
-                if (word.length() < maxWordLength) {
+                if (word != null && word.length() < maxWordLength && !QWords.isHidden(word)) {
                     super.addWord(word, frequency);
                 }
                 cursor.moveToNext();

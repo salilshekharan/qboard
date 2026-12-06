@@ -32,7 +32,7 @@ public class EditingUtil {
     /**
      * Number of characters we want to look back in order to identify the previous word
      */
-    private static final int LOOKBACK_CHARACTER_NUM = 15;
+    private static final int LOOKBACK_CHARACTER_NUM = 64;
 
     // Cache Method pointers
     private static boolean sMethodsInitialized;

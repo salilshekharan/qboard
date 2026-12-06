@@ -158,6 +158,7 @@ public class LatinIME extends InputMethodService implements
     private LinearLayout mCandidateViewContainer;
     // QYN: the Q Bar (suggestions + context toolbar); same view as mCandidateViewContainer.
     private QBarView mQBar;
+    private boolean mNoLearning;
     private CandidateView mCandidateView;
     private Suggest mSuggest;
     private CompletionInfo[] mCompletions;
@@ -192,6 +193,12 @@ public class LatinIME extends InputMethodService implements
     private boolean mHasDictionary;
     private boolean mAutoSpace;
     private boolean mJustAddedAutoSpace;
+    // Qboard: double-space-for-period bookkeeping.
+    private boolean mJustDoubleSpacePeriod;
+    private long mTypedSpaceTime;
+    private static final long DOUBLE_SPACE_WINDOW = 1500;
+    private long mQBarItemsTime;
+    private static final int MAX_WORD_HISTORY = 24;
     private boolean mAutoCorrectEnabled;
     private boolean mReCorrectionEnabled;
     // QYN: bigram (next-word) suggestions, controlled by PREF_NEXT_WORD_PREDICTION.
@@ -366,6 +373,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onCreate() {
+        QWords.init(this);
         Log.i("PCKeyboard", "onCreate(), os.version=" + System.getProperty("os.version"));
         KeyboardSwitcher.init(this);
         super.onCreate();
@@ -760,6 +768,7 @@ public class LatinIME extends InputMethodService implements
             }
             mCandidateViewContainer = null;
             mCandidateView = null;
+            mQBar = null;
         }
         resetPrediction();
     }
@@ -958,7 +967,15 @@ public class LatinIME extends InputMethodService implements
         updateShiftKeyState(attribute);
 
         mPredictionOnPref = (mCorrectionMode > 0 || mShowSuggestions);
+        // Fields that ask keyboards not to learn (incognito tabs, private chats).
+        mNoLearning = (attribute.imeOptions & 0x1000000 /* IME_FLAG_NO_PERSONALIZED_LEARNING */) != 0;
         refreshQBar(attribute);
+        if (!isPredictionOn()) {
+            // Suggestions are off here (passwords, some URL fields): make sure
+            // words from the previous field can't be tapped into this one.
+            mShowingPredictions = false;
+            clearSuggestions();
+        }
         setCandidatesViewShownInternal(isCandidateStripVisible()
                 || mCompletionOn, false /* needsInputViewShown */);
         updateSuggestions();
@@ -1065,6 +1082,12 @@ public class LatinIME extends InputMethodService implements
                 mJustAddedAutoSpace = false; // The user moved the cursor.
                 break;
             }
+            // The cursor moved without typing (a tap elsewhere in the text):
+            // predictions for the old position no longer apply.
+            if (mShowingPredictions && newSelStart != mLastSelectionStart
+                    && newSelStart != mLastSelectionStart + 1) {
+                postUpdateSuggestions();
+            }
         }
         mJustAccepted = false;
         postUpdateShiftKeyState();
@@ -1096,6 +1119,7 @@ public class LatinIME extends InputMethodService implements
                         if (mCandidateView != null
                                 && !mSuggestPuncList.equals(mCandidateView
                                         .getSuggestions())
+                                && !mShowingPredictions
                                 && !mCandidateView
                                         .isShowingAddToDictionaryHint()) {
                             setNextSuggestions();
@@ -1486,9 +1510,15 @@ public class LatinIME extends InputMethodService implements
         final InputConnection ic = getCurrentInputConnection();
         if (ic == null)
             return;
+        // Two spaces typed slowly are two spaces; only a quick double tap (or
+        // a space after one Qboard added itself) means "end the sentence".
+        final long now = SystemClock.uptimeMillis();
+        final boolean quick = mTypedSpaceTime == 0 || now - mTypedSpaceTime <= DOUBLE_SPACE_WINDOW;
+        mTypedSpaceTime = now;
+        if (!quick) return;
         CharSequence lastThree = ic.getTextBeforeCursor(3, 0);
         if (lastThree != null && lastThree.length() == 3
-                && Character.isLetterOrDigit(lastThree.charAt(0))
+                && endsSentenceBody(lastThree.charAt(0))
                 && lastThree.charAt(1) == ASCII_SPACE
                 && lastThree.charAt(2) == ASCII_SPACE) {
             ic.beginBatchEdit();
@@ -1497,7 +1527,35 @@ public class LatinIME extends InputMethodService implements
             ic.endBatchEdit();
             updateShiftKeyState(getCurrentInputEditorInfo());
             mJustAddedAutoSpace = true;
+            mJustDoubleSpacePeriod = true;
+            mTypedSpaceTime = 0;
         }
+    }
+
+    /** Characters a sentence can end on, before its full stop. */
+    private static boolean endsSentenceBody(char c) {
+        return Character.isLetterOrDigit(c) || c == ')' || c == ']' || c == '}'
+                || c == '"' || c == '\'' || c == '%' || c == '\u201D' || c == '\u2019';
+    }
+
+    /** Backspace straight after a double-space full stop gives the two spaces back. */
+    private boolean undoDoubleSpacePeriod(InputConnection ic) {
+        if (!mJustDoubleSpacePeriod) return false;
+        mJustDoubleSpacePeriod = false;
+        CharSequence lastTwo = ic.getTextBeforeCursor(2, 0);
+        if (lastTwo == null || lastTwo.length() != 2 || lastTwo.charAt(0) != ASCII_PERIOD
+                || lastTwo.charAt(1) != ASCII_SPACE) {
+            return false;
+        }
+        ic.deleteSurroundingText(2, 0);
+        ic.commitText("  ", 1);
+        mJustAddedAutoSpace = false;
+        mTypedSpaceTime = 0;
+        TextEntryState.reset();
+        mHandler.removeMessages(MSG_UPDATE_SHIFT_STATE);
+        mHandler.sendMessageDelayed(mHandler.obtainMessage(MSG_UPDATE_SHIFT_STATE), 120);
+        postUpdateSuggestions();
+        return true;
     }
 
     private void maybeRemovePreviousPeriod(CharSequence text) {
@@ -1527,13 +1585,62 @@ public class LatinIME extends InputMethodService implements
         }
     }
 
+    /** Keep a word the user typed. The strip refreshes via onStripReleased(). */
     public boolean addWordToDictionary(String word) {
-        mUserDictionary.addWord(word, 128);
-        // Suggestion strip should be updated after the operation of adding word
-        // to the
-        // user dictionary
-        postUpdateSuggestions();
+        if (mUserDictionary == null || !QWords.isWord(word)) return false;
+        if (mWord.isAutoCapitalized() && mPredicting && word.length() > 1
+                && Character.isUpperCase(word.charAt(0))
+                && word.substring(1).equals(word.substring(1).toLowerCase())) {
+            // Capitalised only because it started a sentence.
+            word = Character.toLowerCase(word.charAt(0)) + word.substring(1);
+        }
+        mUserDictionary.addWord(word, 200);
         return true;
+    }
+
+    static final int LONG_PRESS_NOTHING = 0;
+    static final int LONG_PRESS_ADD = 1;
+    static final int LONG_PRESS_REMOVE = 2;
+
+    /** What a long press on a word in the suggestion bar should offer. */
+    int suggestionLongPressAction(int index, CharSequence word) {
+        if (mCompletionOn || mSuggest == null || !QWords.isWord(word)) return LONG_PRESS_NOTHING;
+        if (index == 0 && mPredicting && !mShowingPredictions) {
+            String w = word.toString();
+            boolean known = mSuggest.isValidWord(w) || mSuggest.isValidWord(w.toLowerCase());
+            if (!known) return LONG_PRESS_ADD;
+            // A real dictionary word being typed: nothing useful to remove.
+            if (!QWords.isAdded(w) && !isLearnedWord(w)) return LONG_PRESS_NOTHING;
+        }
+        return LONG_PRESS_REMOVE;
+    }
+
+    private boolean isLearnedWord(String w) {
+        return (mAutoDictionary != null && mAutoDictionary.isValidWord(w))
+                || (mUserDictionary != null && mUserDictionary.isValidWord(w));
+    }
+
+    /** Never offer this word again, and forget it if Qboard learned it. */
+    public void removeSuggestion(CharSequence suggestion) {
+        if (suggestion == null || suggestion.length() == 0) return;
+        String word = suggestion.toString();
+        String lower = word.toLowerCase();
+        QWords.hide(this, word);
+        if (mUserDictionary != null) {
+            mUserDictionary.removeWord(word);
+            if (!lower.equals(word)) mUserDictionary.removeWord(lower);
+        }
+        if (mAutoDictionary != null) mAutoDictionary.forgetWord(word);
+        if (TextUtils.equals(mBestWord, suggestion)) mBestWord = mWord.getTypedWord();
+    }
+
+    /** The suggestion bar has finished showing a prompt or confirmation. */
+    void onStripReleased() {
+        if (TextEntryState.isCorrecting() && !mPredicting) {
+            postUpdateOldSuggestions();
+        } else {
+            postUpdateSuggestions();
+        }
     }
 
     private boolean isAlphabet(int code) {
@@ -2032,6 +2139,8 @@ public class LatinIME extends InputMethodService implements
             mDeleteCount = 0;
         }
         mLastKeyTime = when;
+        if (primaryCode != Keyboard.KEYCODE_DELETE) mJustDoubleSpacePeriod = false;
+        if (primaryCode != ASCII_SPACE) mTypedSpaceTime = 0;
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();
         switch (primaryCode) {
@@ -2228,6 +2337,11 @@ public class LatinIME extends InputMethodService implements
 
         ic.beginBatchEdit();
 
+        if (!mPredicting && undoDoubleSpacePeriod(ic)) {
+            ic.endBatchEdit();
+            return;
+        }
+
         if (mPredicting) {
             final int length = mComposing.length();
             if (length > 0) {
@@ -2243,8 +2357,13 @@ public class LatinIME extends InputMethodService implements
             }
         } else {
             deleteChar = true;
+            // Deleting changes what the previous word is: refresh predictions.
+            postUpdateSuggestions();
         }
-        postUpdateShiftKeyState();
+        // Delete key events land asynchronously, so re-check auto-capitals a
+        // moment later ("Hello. Q" + backspace must leave Shift on).
+        mHandler.removeMessages(MSG_UPDATE_SHIFT_STATE);
+        mHandler.sendMessageDelayed(mHandler.obtainMessage(MSG_UPDATE_SHIFT_STATE), 120);
         TextEntryState.backspace();
         if (TextEntryState.getState() == TextEntryState.State.UNDO_COMMIT) {
             revertLastWord(deleteChar);
@@ -2378,8 +2497,13 @@ public class LatinIME extends InputMethodService implements
 
     private void abortCorrection(boolean force) {
         if (force || TextEntryState.isCorrecting()) {
-            getCurrentInputConnection().finishComposingText();
+            final boolean wasCorrecting = TextEntryState.isCorrecting();
+            InputConnection ic = getCurrentInputConnection();
+            if (ic != null) ic.finishComposingText();
             clearSuggestions();
+            // Leave "correcting" behind, or the next pick would be treated as
+            // a replacement (no space after it).
+            if (wasCorrecting) TextEntryState.reset();
         }
     }
 
@@ -2397,6 +2521,7 @@ public class LatinIME extends InputMethodService implements
                 mComposing.setLength(0);
                 saveWordInHistory(mBestWord);
                 mWord.reset();
+                mHandler.removeMessages(MSG_UPDATE_OLD_SUGGESTIONS);
             }
         }
 
@@ -2488,12 +2613,19 @@ public class LatinIME extends InputMethodService implements
             reswapPeriodAndSpace();
         }
 
+        // After a space the user typed themselves, ":" or ";" usually starts a
+        // smiley or a new clause, so leave "word :)" alone. A space Qboard
+        // added (after picking a suggestion) is still tucked behind them.
+        final boolean keepSpace = (primaryCode == ':' || primaryCode == ';')
+                && TextEntryState.getState() == TextEntryState.State.ACCEPTED_DEFAULT;
         TextEntryState.typedCharacter((char) primaryCode, true);
         if (TextEntryState.getState() == TextEntryState.State.PUNCTUATION_AFTER_ACCEPTED
-                && primaryCode != ASCII_ENTER) {
+                && primaryCode != ASCII_ENTER && !keepSpace) {
             swapPunctuationAndSpace();
         } else if (isPredictionOn() && primaryCode == ASCII_SPACE) {
             doubleSpace();
+        } else if (primaryCode == ASCII_SPACE) {
+            mTypedSpaceTime = SystemClock.uptimeMillis();
         }
         if (pickedDefault) {
             TextEntryState.backToAcceptedDefault(mWord.getTypedWord());
@@ -2502,6 +2634,9 @@ public class LatinIME extends InputMethodService implements
         if (ic != null) {
             ic.endBatchEdit();
         }
+        // The predictions on show were worked out before this separator went
+        // in ("Thanks" -> "for"); after "Thanks." they no longer apply.
+        postUpdateSuggestions();
     }
 
     private void handleClose() {
@@ -2532,12 +2667,13 @@ public class LatinIME extends InputMethodService implements
         TypedWordAlternatives entry = new TypedWordAlternatives(resultCopy,
                 new WordComposer(mWord));
         mWordHistory.add(entry);
+        while (mWordHistory.size() > MAX_WORD_HISTORY) mWordHistory.remove(0);
     }
 
     private void postUpdateSuggestions() {
         mHandler.removeMessages(MSG_UPDATE_SUGGESTIONS);
         mHandler.sendMessageDelayed(mHandler
-                .obtainMessage(MSG_UPDATE_SUGGESTIONS), 100);
+                .obtainMessage(MSG_UPDATE_SUGGESTIONS), 40);
     }
 
     private void postUpdateOldSuggestions() {
@@ -2600,7 +2736,12 @@ public class LatinIME extends InputMethodService implements
                     || suggestions == mSuggestPuncList;
             if (nothing) {
                 if (!mQBar.isShowingEmoji()) {
-                    refreshQBarItems();
+                    // The tools only change with the field or what is playing:
+                    // look again when the bar comes back, at most every 2 s.
+                    long now = SystemClock.uptimeMillis();
+                    if (!mQBar.isShowingToolbar() && now - mQBarItemsTime > 2000) {
+                        refreshQBarItems();
+                    }
                     mQBar.showToolbar();
                 }
             } else {
@@ -2619,6 +2760,8 @@ public class LatinIME extends InputMethodService implements
         }
         
         if (!mPredicting) {
+            // Leave "Touch again to save" up until the user acts on it.
+            if (mCandidateView != null && mCandidateView.isShowingAddToDictionaryHint()) return;
             setNextSuggestions();
             return;
         }
@@ -2632,6 +2775,7 @@ public class LatinIME extends InputMethodService implements
     }
 
     private void showCorrections(WordAlternatives alternatives) {
+        mShowingPredictions = false;
         List<CharSequence> stringList = alternatives.getAlternatives();
         ((LatinKeyboard) mKeyboardSwitcher.getInputView().getKeyboard())
                 .setPreferredLetters(null);
@@ -2671,6 +2815,20 @@ public class LatinIME extends InputMethodService implements
         correctionAvailable &= !word.isMostlyCaps();
         correctionAvailable &= !TextEntryState.isCorrecting();
 
+        // Qboard: a lone "i" is always meant as "I" in English.
+        if (typedWord != null && typedWord.length() == 1 && typedWord.charAt(0) == 'i'
+                && mAutoCorrectOn && !mInputTypeNoAutoCorrect && !TextEntryState.isCorrecting()
+                && mInputLocale != null && mInputLocale.startsWith("en")) {
+            ArrayList<CharSequence> fixed = new ArrayList<CharSequence>();
+            fixed.add(typedWord);
+            fixed.add("I");
+            for (CharSequence s : stringList) {
+                if (!TextUtils.equals(s, typedWord) && !TextUtils.equals(s, "I")) fixed.add(s);
+            }
+            showSuggestions(fixed, typedWord, false, true);
+            return;
+        }
+
         showSuggestions(stringList, typedWord, typedWordValid,
                 correctionAvailable);
     }
@@ -2679,6 +2837,12 @@ public class LatinIME extends InputMethodService implements
             CharSequence typedWord, boolean typedWordValid,
             boolean correctionAvailable) {
         setSuggestions(stringList, false, typedWordValid, correctionAvailable);
+        if (mCandidateView != null) {
+            mCandidateView.setTypedWordAddable(!typedWordValid && mCorrectionMode > 0
+                    && !mNoLearning && QWords.isWord(typedWord)
+                    && !mSuggest.isValidWord(typedWord)
+                    && !mSuggest.isValidWord(typedWord.toString().toLowerCase()));
+        }
         if (stringList.size() > 0) {
             if (correctionAvailable && !typedWordValid && stringList.size() > 1) {
                 mBestWord = stringList.get(1);
@@ -2748,9 +2912,19 @@ public class LatinIME extends InputMethodService implements
             return;
         }
         mJustAccepted = true;
+        mJustDoubleSpacePeriod = false;
+        mTypedSpaceTime = 0;
+        final boolean wasPrediction = mShowingPredictions;
+        if (wasPrediction && ic != null) {
+            CharSequence before = ic.getTextBeforeCursor(1, 0);
+            if (before != null && before.length() == 1
+                    && Character.isLetterOrDigit(before.charAt(0))) {
+                ic.commitText(" ", 1);
+            }
+        }
         pickSuggestion(suggestion, correcting);
         // Add the word to the auto dictionary if it's not a known word
-        if (mShowingPredictions) {
+        if (wasPrediction) {
             // QYN: learn the word pair the user picked from predictions.
             addToBigramDictionary(suggestion, 1);
         } else if (index == 0) {
@@ -2766,7 +2940,8 @@ public class LatinIME extends InputMethodService implements
             mJustAddedAutoSpace = true;
         }
 
-        final boolean showingAddToDictionaryHint = index == 0
+        final boolean showingAddToDictionaryHint = index == 0 && !wasPrediction
+                && QWords.isWord(suggestion) && !mNoLearning
                 && mCorrectionMode > 0 && !mSuggest.isValidWord(suggestion)
                 && !mSuggest.isValidWord(suggestion.toString().toLowerCase());
 
@@ -2787,6 +2962,9 @@ public class LatinIME extends InputMethodService implements
         }
         if (showingAddToDictionaryHint) {
             mCandidateView.showAddToDictionaryHint(suggestion);
+            // The offer lives in the suggestion bar: bring it forward if the
+            // Q Bar had switched to its tools.
+            if (mQBar != null && mQBar.isQBarEnabled()) mQBar.showSuggestions();
         }
         if (ic != null) {
             ic.endBatchEdit();
@@ -2851,10 +3029,9 @@ public class LatinIME extends InputMethodService implements
                 break;
             }
         }
-        // If we didn't find a match, at least suggest completions
-        if (foundWord == null
-                && (mSuggest.isValidWord(touching.word) || mSuggest
-                        .isValidWord(touching.word.toString().toLowerCase()))) {
+        // Otherwise look the word up afresh, whether or not we know it: a
+        // misspelt word in the text is exactly the one that needs suggestions.
+        if (foundWord == null && QWords.isWord(touching.word)) {
             foundWord = new WordComposer();
             for (int i = 0; i < touching.word.length(); i++) {
                 foundWord.add(touching.word.charAt(i),
@@ -2894,10 +3071,24 @@ public class LatinIME extends InputMethodService implements
                     .getWordAtCursorOrSelection(ic, mLastSelectionStart,
                             mLastSelectionEnd, mWordSeparators);
 
-            abortCorrection(true);
-            setNextSuggestions(); // Show the punctuation suggestions list
-        } else {
-            abortCorrection(true);
+            // Qboard: the cursor is in (or a selection covers) a word that is
+            // already in the text. Offer other spellings for it; picking one
+            // replaces the whole word.
+            if (touching != null && touching.word.length() > 1
+                    && touching.start >= 0 && touching.end > touching.start) {
+                ic.beginBatchEdit();
+                if (applyTypedAlternatives(touching)) {
+                    TextEntryState.selectedForCorrection();
+                    EditingUtil.underlineWord(ic, touching);
+                } else {
+                    abortCorrection(true);
+                    setNextSuggestions();
+                }
+                ic.endBatchEdit();
+            } else {
+                abortCorrection(true);
+                setNextSuggestions(); // Show the punctuation suggestions list
+            }
         }
     }
 
@@ -2979,7 +3170,11 @@ public class LatinIME extends InputMethodService implements
                 bg = lum > 128 ? 0xFF262628 : 0xFFD1D3D9;
             }
             if ((bg >>> 24) < 0xFF) bg = bg | 0xFF000000;
-            mQBar.setColors(bg, fg, kv.getThemeAccent());
+            int accent = kv.getThemeAccent();
+            String layout = PreferenceManager.getDefaultSharedPreferences(this)
+                    .getString(KeyboardSwitcher.PREF_KEYBOARD_LAYOUT, "0");
+            if ("8".equals(layout) || "9".equals(layout)) accent = QUi.BRAND_BLUE;
+            mQBar.setColors(bg, fg, accent);
         }
         refreshQBarItems(attr);
     }
@@ -2990,6 +3185,7 @@ public class LatinIME extends InputMethodService implements
 
     private void refreshQBarItems(EditorInfo attr) {
         if (mQBar == null) return;
+        mQBarItemsTime = SystemClock.uptimeMillis();
         ArrayList<QBarView.Item> items = new ArrayList<QBarView.Item>();
         String pkg = attr != null ? attr.packageName : null;
         int inputType = attr != null ? attr.inputType : 0;
@@ -3117,6 +3313,7 @@ public class LatinIME extends InputMethodService implements
         sp.edit().putBoolean(PREF_AUTO_COMPLETE, on).apply();
         mAutoCorrectEnabled = on && mShowSuggestions;
         updateCorrectionMode();
+        if (mPredicting) updateSuggestions();   // re-rank the word in progress
         if (mQBar != null && mQBar.isQBarEnabled()) {
             refreshQBarItems();   // the Q Bar icon shows the new state
         } else {
@@ -3221,7 +3418,11 @@ public class LatinIME extends InputMethodService implements
         // adding words in situations where the user or application really
         // didn't
         // want corrections enabled or learned.
-        if (!(mCorrectionMode == Suggest.CORRECTION_FULL || mCorrectionMode == Suggest.CORRECTION_FULL_BIGRAM)) {
+        // Qboard: learning follows suggestions, not autocorrect, so turning
+        // autocorrect off from the Q Bar doesn't stop the keyboard learning.
+        // Never learn in fields that opt out (incognito) or that turn
+        // correction off (names, search boxes, passwords).
+        if (mNoLearning || mInputTypeNoAutoCorrect || !mHasDictionary || !isPredictionOn()) {
             return;
         }
         if (suggestion != null) {
@@ -3333,7 +3534,7 @@ public class LatinIME extends InputMethodService implements
         mAutoCapActive = mAutoCapPref && mLanguageSwitcher.allowAutoCap();
         mDeadKeysActive = mLanguageSwitcher.allowDeadKeys();
         updateShiftKeyState(getCurrentInputEditorInfo());
-        setCandidatesViewShown(isPredictionOn());
+        setCandidatesViewShown(isCandidateStripVisible());
     }
 
     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences,
@@ -3413,7 +3614,7 @@ public class LatinIME extends InputMethodService implements
             // in portrait mode, or if suggestions in landscape enabled.
             mSuggestionForceOff = false;
             mSuggestionForceOn = false;
-            setCandidatesViewShown(isPredictionOn());
+            setCandidatesViewShown(isCandidateStripVisible());
         } else if (PREF_SHOW_SUGGESTIONS.equals(key)) {
             mShowSuggestions = sharedPreferences.getBoolean(
                     PREF_SHOW_SUGGESTIONS, res.getBoolean(R.bool.default_suggestions));
@@ -3481,7 +3682,7 @@ public class LatinIME extends InputMethodService implements
             } else {
                 mSuggestionForceOn = true;
             }
-            setCandidatesViewShown(isPredictionOn());
+            setCandidatesViewShown(isCandidateStripVisible());
         } else if (action.equals("lang_prev")) {
             toggleLanguage(false, false);
         } else if (action.equals("lang_next")) {
@@ -3788,7 +3989,7 @@ public class LatinIME extends InputMethodService implements
     }
 
     protected void launchSettings(
-            Class<? extends PreferenceActivity> settingsClass) {
+            Class<? extends android.app.Activity> settingsClass) {
         handleClose();
         Intent intent = new Intent();
         intent.setClass(LatinIME.this, settingsClass);

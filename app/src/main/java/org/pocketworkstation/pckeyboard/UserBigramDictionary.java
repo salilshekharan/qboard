@@ -45,10 +45,10 @@ public class UserBigramDictionary extends ExpandableDictionary {
     private static final int FREQUENCY_MAX = 127;
 
     /**
-     * If this pair is typed 6 times, it would be suggested.
+     * If this pair is typed 3 times, it would be suggested.
      * Should be smaller than ContactsDictionary.FREQUENCY_FOR_CONTACTS_BIGRAM
      */
-    protected static final int SUGGEST_THRESHOLD = 6 * FREQUENCY_FOR_TYPED;
+    protected static final int SUGGEST_THRESHOLD = 3 * FREQUENCY_FOR_TYPED;
 
     /** Maximum number of pairs. Pruning will start when databases goes above this number. */
     private static int sMaxUserBigrams = 10000;
@@ -169,6 +169,11 @@ public class UserBigramDictionary extends ExpandableDictionary {
             word2 = Character.toLowerCase(word2.charAt(0)) + word2.substring(1);
         }
 
+        // Qboard: "Thanks for" and "thanks for" are the same pair. The first
+        // word is always stored lower-case so they add up instead of splitting.
+        word1 = word1.toLowerCase();
+        if (QWords.isHidden(word2)) return 0;
+
         int freq = super.addBigram(word1, word2, FREQUENCY_FOR_TYPED);
         if (freq > FREQUENCY_MAX) freq = FREQUENCY_MAX;
         synchronized (mPendingWritesLock) {
@@ -220,14 +225,23 @@ public class UserBigramDictionary extends ExpandableDictionary {
                 int word1Index = cursor.getColumnIndex(MAIN_COLUMN_WORD1);
                 int word2Index = cursor.getColumnIndex(MAIN_COLUMN_WORD2);
                 int frequencyIndex = cursor.getColumnIndex(FREQ_COLUMN_FREQUENCY);
+                // Pairs saved before 2.0 may differ only in the first word's
+                // capitals: fold them together as they load.
+                HashMap<String, Integer> merged = new HashMap<String, Integer>();
                 while (!cursor.isAfterLast()) {
                     String word1 = cursor.getString(word1Index);
                     String word2 = cursor.getString(word2Index);
                     int frequency = cursor.getInt(frequencyIndex);
                     // Safeguard against adding really long words. Stack may overflow due
                     // to recursive lookup
-                    if (word1.length() < MAX_WORD_LENGTH && word2.length() < MAX_WORD_LENGTH) {
-                        super.setBigram(word1, word2, frequency);
+                    if (word1 != null && word2 != null && word1.length() > 0 && word2.length() > 0
+                            && word1.length() < MAX_WORD_LENGTH && word2.length() < MAX_WORD_LENGTH) {
+                        word1 = word1.toLowerCase();
+                        String key = word1 + '\n' + word2;
+                        Integer old = merged.get(key);
+                        int total = Math.min(FREQUENCY_MAX, frequency + (old == null ? 0 : old));
+                        merged.put(key, total);
+                        super.setBigram(word1, word2, total);
                     }
                     cursor.moveToNext();
                 }
@@ -348,7 +362,10 @@ public class UserBigramDictionary extends ExpandableDictionary {
         protected Void doInBackground(Void... v) {
             SQLiteDatabase db = mDbHelper.getWritableDatabase();
             db.execSQL("PRAGMA foreign_keys = ON;");
-            // Write all the entries to the db
+            // Write all the entries to the db, in one transaction (a single
+            // disk sync rather than several per pair).
+            db.beginTransaction();
+            try {
             Iterator<Bigram> iterator = mMap.iterator();
             while (iterator.hasNext()) {
                 Bigram bi = iterator.next();
@@ -377,7 +394,11 @@ public class UserBigramDictionary extends ExpandableDictionary {
                 db.insert(FREQ_TABLE_NAME, null, getFrequencyContentValues(pairId, bi.frequency));
             }
             checkPruneData(db);
-            sUpdatingDB = false;
+            db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+                sUpdatingDB = false;
+            }
 
             return null;
         }
