@@ -1,0 +1,24 @@
+# Any added word containing one of these stems is treated as possibly
+# offensive: kept as a valid word but with a very low suggestion frequency.
+fuck
+shit
+ass
+bitch
+cunt
+dick
+cock
+pussy
+porn
+whore
+slut
+fag
+retard
+bastard
+damn
+piss
+tits
+boob
+nsfw
+meth
+genital
+sperm

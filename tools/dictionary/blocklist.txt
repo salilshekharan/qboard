@@ -1,0 +1,55 @@
+# Words never added from frequency lists (tokenizer fragments, common
+# misspellings, non-English short words). One per line, lowercase.
+tion
+ing
+ll
+ve
+don
+wasn
+isn
+doesn
+didn
+couldn
+wouldn
+shouldn
+aren
+weren
+hasn
+haven
+hadn
+https
+http
+www
+com
+html
+belive
+happend
+recieve
+thier
+definately
+alot
+untill
+wich
+teh
+seperate
+occured
+goverment
+tommorow
+tomorow
+becuase
+noone
+# hard slurs: never added
+nigga
+niggas
+niggaz
+negro
+negros
+# joined-up misspellings
+everytime
+atleast
+infact
+aswell
+eachother
+incase
+inspite
+ofcourse
