@@ -7,7 +7,7 @@ assignees: ''
 
 ---
 
-Please search existing issues first. QYN Keyboard is maintained on a best-effort basis.
+Please search existing issues first. Qboard is maintained on a best-effort basis.
 
 **Describe the bug**
 A clear and concise description of what the bug is.
@@ -28,8 +28,8 @@ If applicable, add screenshots to help explain your problem.
 **Smartphone (please complete the following information):**
  - Device: [e.g. Pixel 3]
  - OS: [e.g. Android 10]
- - QYN Keyboard version [Settings → About, e.g. 1.0.0]
- - Keyboard layout and theme [e.g. Full 5-row, QYN Dark]
+ - Qboard version [Settings → About, e.g. 1.0.0]
+ - Keyboard layout and theme [e.g. Full 5-row, Qboard Dark]
 
 **Additional context**
 Add any other context about the problem here.
