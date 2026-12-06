@@ -19,6 +19,12 @@ Modifications made in Qboard (2026) include:
   - Updated build system (AGP 8, AndroidX) and target SDK 36 compatibility
     changes (exported components, PendingIntent flags, receiver flags,
     edge-to-edge insets).
+  - Theme engine with JSON themes, theme gallery and community themes.
+  - Q Bar (suggestions, quick tools, emoji, media controls), built-in
+    English dictionary, next-word prediction and automatic key sizing.
+  - Redesigned home and settings screens (2.0), redrawn suggestion bar,
+    adding and removing words from the bar, and changes to autocorrect,
+    re-correction, double-space and learning behaviour.
 Modified source files are noted in their headers or via version control
 history.
 

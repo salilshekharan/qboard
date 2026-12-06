@@ -12,6 +12,11 @@
 </p>
 
 <p align="center">
+  Built on <a href="https://github.com/klausw/hackerskeyboard">Hacker's Keyboard</a> by Klaus Weidner, with thanks.
+  <a href="#standing-on-hackers-keyboard">Read more</a>
+</p>
+
+<p align="center">
   <img src="docs/demo-typing.gif" alt="Typing with Qboard: autocorrect, next-word suggestions, adding a word and removing a suggestion" width="330">
   &nbsp;&nbsp;
   <img src="docs/demo-themes.gif" alt="Browsing Qboard themes and switching to the dark theme" width="262">
@@ -20,6 +25,18 @@
 <p align="center">
   <img src="docs/screens.png" alt="Qboard home screen, theme gallery and settings in light and dark" width="860">
 </p>
+
+## Standing on Hacker's Keyboard
+
+Qboard exists because of [Hacker's Keyboard](https://github.com/klausw/hackerskeyboard), created by **Klaus Weidner**. For years it has been the keyboard people reach for when a phone needed real keys: a number row, Ctrl, Alt, Esc, Tab and arrows that worked in terminals and remote sessions, when few other keyboards offered them. It is the inspiration for this project.
+
+Qboard is a modified version of Hacker's Keyboard, used under the Apache License 2.0. The full key layouts, the modifier-key handling, the long-press popups, the language layouts and the core of the typing engine are Klaus Weidner's work and that of the Hacker's Keyboard contributors and translators, who in turn built on the Android Open Source Project keyboard. Qboard adds a new look, themes, the Q Bar, a built-in dictionary and redesigned settings on top of that foundation.
+
+Thank you, Klaus, and everyone who contributed to Hacker's Keyboard.
+
+- Original project: [github.com/klausw/hackerskeyboard](https://github.com/klausw/hackerskeyboard)
+- Its original README is kept here unchanged: [README-original-hackerskeyboard.md](README-original-hackerskeyboard.md)
+- Full attribution: [NOTICE](NOTICE) and [LICENSE](LICENSE)
 
 ## Install in a minute
 
@@ -110,7 +127,7 @@ Qboard is a community-maintained continuation of [Hacker's Keyboard](https://git
 
 ## Credits, licence and trademarks
 
-Qboard is a modified version of [Hacker's Keyboard](https://github.com/klausw/hackerskeyboard) by Klaus Weidner, which builds on the Android Open Source Project keyboard. The original README is kept in [README-original-hackerskeyboard.md](README-original-hackerskeyboard.md).
+Qboard is a modified version of [Hacker's Keyboard](https://github.com/klausw/hackerskeyboard) by Klaus Weidner, which builds on the Android Open Source Project keyboard. See [Standing on Hacker's Keyboard](#standing-on-hackers-keyboard) above.
 
 The source code is licensed under the [Apache License 2.0](LICENSE); see [NOTICE](NOTICE). Dictionary data is CC BY-SA 4.0; see [dictionaries/README.md](dictionaries/README.md). The bundled Gugi font is under the SIL Open Font License 1.1 ([Gugi-OFL.txt](app/src/main/assets/fonts/Gugi-OFL.txt)).
 
