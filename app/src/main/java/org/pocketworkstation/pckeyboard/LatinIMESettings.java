@@ -495,6 +495,9 @@ public class LatinIMESettings extends QActivity {
         toggle(LatinIME.PREF_NEXT_WORD_PREDICTION, s(R.string.next_word_prediction),
                 s(R.string.next_word_prediction_summary),
                 bool(R.bool.default_next_word_prediction)).dependsOn(show, showDef);
+        toggle(LatinIME.PREF_SUGGEST_EVERYWHERE, s(R.string.suggest_everywhere),
+                s(R.string.suggest_everywhere_summary),
+                bool(R.bool.default_suggest_everywhere)).dependsOn(show, showDef);
         mContactsRow = toggle(LatinIME.PREF_CONTACT_SUGGESTIONS, s(R.string.contact_suggestions),
                 s(R.string.contact_suggestions_summary), s(R.string.contact_suggestions_summary),
                 bool(R.bool.default_contact_suggestions), new OnToggle() {

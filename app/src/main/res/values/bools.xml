@@ -23,6 +23,7 @@
     <bool name="default_auto_cap">true</bool>
     <bool name="default_quick_fixes">true</bool>
     <bool name="default_suggestions">true</bool>
+    <bool name="default_suggest_everywhere">true</bool>
     <bool name="default_suggestions_in_landscape">true</bool>
     <!-- QYN: next-word prediction on by default -->
     <bool name="default_next_word_prediction">true</bool>

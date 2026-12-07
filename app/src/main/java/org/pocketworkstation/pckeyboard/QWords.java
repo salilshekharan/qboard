@@ -40,7 +40,7 @@ final class QWords {
     static final String KEY_HIDDEN = "hidden";
 
     /** Longest word a dictionary will hold. */
-    static final int MAX_LENGTH = 30;
+    static final int MAX_LENGTH = 256;
 
     private static SharedPreferences sPrefs;
     private static volatile Set<String> sAdded = Collections.emptySet();

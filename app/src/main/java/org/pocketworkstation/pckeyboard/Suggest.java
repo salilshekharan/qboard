@@ -37,7 +37,7 @@ import android.view.View;
 public class Suggest implements Dictionary.WordCallback {
 	private static String TAG = "PCKeyboard";
 	
-    public static final int APPROX_MAX_WORD_LENGTH = 32;
+    public static final int APPROX_MAX_WORD_LENGTH = QWords.MAX_LENGTH;
 
     public static final int CORRECTION_NONE = 0;
     public static final int CORRECTION_BASIC = 1;

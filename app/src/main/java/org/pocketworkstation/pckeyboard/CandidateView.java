@@ -306,12 +306,10 @@ public class CandidateView extends View {
                 // A small "+" says: tap to keep this word, then add it.
                 float tw = paint.measureText(suggestion, 0, suggestion.length());
                 float size = paint.getTextSize();
-                paint.setTypeface(Typeface.DEFAULT_BOLD);
-                paint.setTextSize(size * 0.72f);
-                paint.setColor(mColorRecommended);
-                canvas.drawText("+", Math.min(x + w - 9 * mDensity, x + w / 2f + tw / 2f + 6 * mDensity),
-                        baseline - size * 0.36f, paint);
-                paint.setTextSize(size);
+                float mark = ADD_MARK_DP * mDensity;
+                drawAddMark(canvas, Math.min(x + w - 4 * mDensity - mark / 2f,
+                        x + w / 2f + tw / 2f + 4 * mDensity + mark / 2f),
+                        baseline - size * 0.62f, mark, 255);
             }
 
             // A hairline between plain neighbours; pills speak for themselves.
@@ -360,11 +358,20 @@ public class CandidateView extends View {
 
     /** Offer to keep the word the user just chose to leave uncorrected. */
     public void showAddToDictionaryHint(CharSequence word) {
+        showAddToDictionaryHint(word, false);
+    }
+
+    /**
+     * The "+ Add" offer for a word or address (typed, picked or copied).
+     * expires: put it away by itself if the user doesn't answer.
+     */
+    public void showAddToDictionaryHint(CharSequence word, boolean expires) {
         ArrayList<CharSequence> suggestions = new ArrayList<CharSequence>();
         suggestions.add(word);
         suggestions.add(getContext().getString(R.string.q_word_add));
         setSuggestions(suggestions, false, false, false);
         beginPrompt(PROMPT_ADD, word, true);
+        if (expires) postDelayed(mPromptTimeout, PROMPT_TIMEOUT_MS);
     }
 
     /**
@@ -404,7 +411,7 @@ public class CandidateView extends View {
         mPressedIndex = NONE;
         hidePreview();
         animateFx(200);
-        if (kind == PROMPT_REMOVE) postDelayed(mPromptTimeout, 6000);
+        if (kind == PROMPT_REMOVE) postDelayed(mPromptTimeout, PROMPT_TIMEOUT_MS);
         invalidate();
     }
 
@@ -429,9 +436,18 @@ public class CandidateView extends View {
         invalidate();
     }
 
+    /** How long an unanswered offer stays (remove, or an add that expires). */
+    private static final long PROMPT_TIMEOUT_MS = 6000;
+
     private final Runnable mPromptTimeout = new Runnable() {
         public void run() {
-            if (mPrompt == PROMPT_REMOVE && !mPromptDone) cancelPrompt();
+            if (mPrompt == PROMPT_NONE || mPromptDone) return;
+            if (mPromptOwnsList) {
+                clear();
+                if (mService != null) mService.onStripReleased();
+            } else {
+                cancelPrompt();
+            }
         }
     };
 
@@ -474,6 +490,22 @@ public class CandidateView extends View {
     private static int withAlpha(int color, float alpha) {
         int a = Math.max(0, Math.min(255, Math.round(alpha)));
         return (color & 0x00FFFFFF) | (a << 24);
+    }
+
+    /** Size of the "+" that marks a word Qboard can keep. */
+    private static final float ADD_MARK_DP = 9f;
+
+    /**
+     * The "+" for keeping a word, in the theme's accent (blue by default).
+     * Every add-word view draws it through here, so it looks the same and
+     * changes in one place.
+     */
+    private void drawAddMark(Canvas canvas, float cx, float cy, float size, float alpha) {
+        final float r = size / 2f;
+        mStroke.setColor(withAlpha(mColorRecommended, alpha));
+        mStroke.setStrokeWidth(Math.max(1.5f * mDensity, size * 0.2f));
+        canvas.drawLine(cx - r, cy, cx + r, cy, mStroke);
+        canvas.drawLine(cx, cy - r, cx, cy + r, mStroke);
     }
 
     private static int contrastOn(int color) {
@@ -555,9 +587,21 @@ public class CandidateView extends View {
             canvas.drawRoundRect(mRect, pillH / 2f, pillH / 2f, mShape);
             p.setTypeface(Typeface.DEFAULT_BOLD);
             p.setColor(withAlpha(accent, 255 * t));
-            CharSequence label = fit(add ? "+  " + res.getString(R.string.q_word_add)
-                    : res.getString(R.string.q_word_remove, quoted), mRect.width() - 24 * mDensity);
-            canvas.drawText(label, 0, label.length(), mRect.centerX(), baseline + dy, p);
+            if (add) {
+                // The same "+" the typed word wears, then the label.
+                final float mark = ADD_MARK_DP * mDensity, gap = 8 * mDensity;
+                CharSequence label = fit(res.getString(R.string.q_word_add),
+                        mRect.width() - 24 * mDensity - mark - gap);
+                final float lw = p.measureText(label, 0, label.length());
+                final float start = mRect.centerX() - (mark + gap + lw) / 2f;
+                drawAddMark(canvas, start + mark / 2f, h / 2f + dy, mark, 255 * t);
+                canvas.drawText(label, 0, label.length(), start + mark + gap + lw / 2f,
+                        baseline + dy, p);
+            } else {
+                CharSequence label = fit(res.getString(R.string.q_word_remove, quoted),
+                        mRect.width() - 24 * mDensity);
+                canvas.drawText(label, 0, label.length(), mRect.centerX(), baseline + dy, p);
+            }
         }
         p.setTypeface(Typeface.DEFAULT);
     }

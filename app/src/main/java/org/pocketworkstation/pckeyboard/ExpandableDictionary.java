@@ -27,10 +27,11 @@ import android.os.AsyncTask;
  */
 public class ExpandableDictionary extends Dictionary {
     /**
-     * There is difference between what java and native code can handle.
-     * It uses 32 because Java stack overflows when greater value is used.
+     * Words must be shorter than this. Qboard: room for words of up to
+     * QWords.MAX_LENGTH (256) characters; the trie recursion is one frame per
+     * letter, which today's thread stacks handle easily.
      */
-    protected static final int MAX_WORD_LENGTH = 32;
+    protected static final int MAX_WORD_LENGTH = QWords.MAX_LENGTH + 1;
 
     private Context mContext;
     private char[] mWordBuilder = new char[MAX_WORD_LENGTH];

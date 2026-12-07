@@ -118,6 +118,8 @@
     <string name="qyn_autocorrect_off">Autocorrect off</string>
     <string name="next_word_prediction">Next-word prediction</string>
     <string name="next_word_prediction_summary">Suggest the next word after a space, learning from what you type (on this device only)</string>
+    <string name="suggest_everywhere">Suggestions in every field</string>
+    <string name="suggest_everywhere_summary">Also suggest in search boxes and address bars that ask for none. Never in passwords; nothing typed there is corrected or learned</string>
     <string name="contact_suggestions">Suggest contact names</string>
     <string name="contact_suggestions_summary">Use names from your contacts as suggestions (asks for contacts permission; stays on this device)</string>
     <string name="contact_permission_denied">Contacts permission was not granted</string>

@@ -102,6 +102,7 @@ public class LatinIME extends InputMethodService implements
     private static final String PREF_AUTO_CAP = "auto_cap";
     private static final String PREF_QUICK_FIXES = "quick_fixes";
     private static final String PREF_SHOW_SUGGESTIONS = "show_suggestions";
+    static final String PREF_SUGGEST_EVERYWHERE = "suggest_everywhere";
     private static final String PREF_AUTO_COMPLETE = "auto_complete";
     // QYN: next-word prediction (built-in dictionary bigrams + learned pairs).
     static final String PREF_NEXT_WORD_PREDICTION = "next_word_prediction";
@@ -259,6 +260,11 @@ public class LatinIME extends InputMethodService implements
     // Input type is such that we should not auto-correct
     private boolean mInputTypeNoAutoCorrect;
 
+    // Qboard: the bar is showing email addresses for the address being typed.
+    private boolean mShowingEmails;
+    // The "+ Add" offer is for the word just picked, so backspace un-picks it.
+    private boolean mOfferRevertsWord;
+
     // Indicates whether the suggestion strip is to be on in landscape
     private boolean mJustAccepted;
     private CharSequence mJustRevertedSeparator;
@@ -374,6 +380,9 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void onCreate() {
         QWords.init(this);
+        QEmails.init(this);
+        mClipboard = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (mClipboard != null) mClipboard.addPrimaryClipChangedListener(mClipListener);
         Log.i("PCKeyboard", "onCreate(), os.version=" + System.getProperty("os.version"));
         KeyboardSwitcher.init(this);
         super.onCreate();
@@ -662,6 +671,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onDestroy() {
+        if (mClipboard != null) mClipboard.removePrimaryClipChangedListener(mClipListener);
         if (mUserDictionary != null) {
             mUserDictionary.close();
         }
@@ -878,6 +888,7 @@ public class LatinIME extends InputMethodService implements
         mPredictionOnForMode = false;
         mCompletionOn = false;
         mCompletions = null;
+        mShowingEmails = false;
         mModCtrl = false;
         mModAlt = false;
         mModMeta = false;
@@ -902,6 +913,12 @@ public class LatinIME extends InputMethodService implements
                     attribute.imeOptions, enableVoiceButton);
             break;
         case EditorInfo.TYPE_CLASS_TEXT:
+            // Qboard: apps often mark search boxes, address bars and filters
+            // as "no suggestions". With this on, show them anyway (never in
+            // password fields); correction and learning stay off there.
+            final boolean suggestEverywhere = PreferenceManager.getDefaultSharedPreferences(this)
+                    .getBoolean(PREF_SUGGEST_EVERYWHERE,
+                            mResources.getBoolean(R.bool.default_suggest_everywhere));
             mKeyboardSwitcher.setKeyboardMode(KeyboardSwitcher.MODE_TEXT,
                     attribute.imeOptions, enableVoiceButton);
             // startPrediction();
@@ -956,6 +973,10 @@ public class LatinIME extends InputMethodService implements
                 mPredictionOnForMode = false;
                 mCompletionOn = isFullscreenMode();
             }
+            if (suggestEverywhere && !mPasswordText && !mPredictionOnForMode && !mCompletionOn) {
+                mPredictionOnForMode = true;
+                mInputTypeNoAutoCorrect = true;
+            }
             break;
         default:
             mKeyboardSwitcher.setKeyboardMode(KeyboardSwitcher.MODE_TEXT,
@@ -990,6 +1011,8 @@ public class LatinIME extends InputMethodService implements
         // If we just entered a text field, maybe it has some old text that
         // requires correction
         checkReCorrectionOnStart();
+        // A word copied while the keyboard was away: offer it now.
+        if (mCopiedWord != null) offerCopiedWord();
     }
 
     private boolean shouldShowVoiceButton(EditorInfo attribute) {
@@ -1505,7 +1528,7 @@ public class LatinIME extends InputMethodService implements
 
     private void doubleSpace() {
         // if (!mAutoPunctuate) return;
-        if (mCorrectionMode == Suggest.CORRECTION_NONE)
+        if (mCorrectionMode == Suggest.CORRECTION_NONE || mInputTypeNoAutoCorrect)
             return;
         final InputConnection ic = getCurrentInputConnection();
         if (ic == null)
@@ -1587,6 +1610,7 @@ public class LatinIME extends InputMethodService implements
 
     /** Keep a word the user typed. The strip refreshes via onStripReleased(). */
     public boolean addWordToDictionary(String word) {
+        if (QEmails.isEmail(word)) return QEmails.add(this, word);
         if (mUserDictionary == null || !QWords.isWord(word)) return false;
         if (mWord.isAutoCapitalized() && mPredicting && word.length() > 1
                 && Character.isUpperCase(word.charAt(0))
@@ -1602,13 +1626,29 @@ public class LatinIME extends InputMethodService implements
     static final int LONG_PRESS_ADD = 1;
     static final int LONG_PRESS_REMOVE = 2;
 
+    /**
+     * The one rule for offering to keep a word: the blue "+" on the typed
+     * word, the "+ Add" prompt after picking it, and long press all use it.
+     */
+    boolean canOfferToAdd(CharSequence word) {
+        if (QEmails.isEmail(word)) {
+            return !mNoLearning && !mPasswordText && !mCompletionOn && !QEmails.isKnown(word);
+        }
+        return word != null && !mNoLearning && !mCompletionOn && mSuggest != null
+                && QWords.isWord(word) && !mSuggest.isValidWord(word)
+                && !mSuggest.isValidWord(word.toString().toLowerCase());
+    }
+
     /** What a long press on a word in the suggestion bar should offer. */
     int suggestionLongPressAction(int index, CharSequence word) {
+        if (QEmails.isEmail(word)) {
+            if (QEmails.isKnown(word)) return LONG_PRESS_REMOVE;
+            return canOfferToAdd(word) ? LONG_PRESS_ADD : LONG_PRESS_NOTHING;
+        }
         if (mCompletionOn || mSuggest == null || !QWords.isWord(word)) return LONG_PRESS_NOTHING;
         if (index == 0 && mPredicting && !mShowingPredictions) {
+            if (canOfferToAdd(word)) return LONG_PRESS_ADD;
             String w = word.toString();
-            boolean known = mSuggest.isValidWord(w) || mSuggest.isValidWord(w.toLowerCase());
-            if (!known) return LONG_PRESS_ADD;
             // A real dictionary word being typed: nothing useful to remove.
             if (!QWords.isAdded(w) && !isLearnedWord(w)) return LONG_PRESS_NOTHING;
         }
@@ -1623,6 +1663,10 @@ public class LatinIME extends InputMethodService implements
     /** Never offer this word again, and forget it if Qboard learned it. */
     public void removeSuggestion(CharSequence suggestion) {
         if (suggestion == null || suggestion.length() == 0) return;
+        if (QEmails.isEmail(suggestion)) {
+            QEmails.remove(this, suggestion);
+            return;
+        }
         String word = suggestion.toString();
         String lower = word.toLowerCase();
         QWords.hide(this, word);
@@ -2374,7 +2418,7 @@ public class LatinIME extends InputMethodService implements
             ic.deleteSurroundingText(mEnteredText.length(), 0);
         } else if (deleteChar) {
             if (mCandidateView != null
-                    && mCandidateView.dismissAddToDictionaryHint()) {
+                    && mCandidateView.dismissAddToDictionaryHint() && mOfferRevertsWord) {
                 // Go back to the suggestion mode if the user canceled the
                 // "Touch again to save".
                 // NOTE: In gerenal, we don't revert the word when backspacing
@@ -2551,6 +2595,8 @@ public class LatinIME extends InputMethodService implements
             postUpdateSuggestions();
         } else {
             sendModifiableKeyChar((char) primaryCode);
+            // Digits and the like in an address still change what fits.
+            if (mShowingEmails || isEmailField(getCurrentInputEditorInfo())) postUpdateSuggestions();
         }
         updateShiftKeyState(getCurrentInputEditorInfo());
         TextEntryState.typedCharacter((char) primaryCode,
@@ -2573,6 +2619,9 @@ public class LatinIME extends InputMethodService implements
             ic.beginBatchEdit();
             abortCorrection(false);
         }
+        // Never "correct" the pieces of an email address (name@, gmail.com).
+        final boolean inAddress = primaryCode == '@'
+                || (mPredicting && emailTokenBeforeCursor(ic).indexOf('@') > 0);
         if (mPredicting) {
             // In certain languages where single quote is a separator, it's
             // better
@@ -2580,7 +2629,7 @@ public class LatinIME extends InputMethodService implements
             // in Italian dov' should not be expanded to dove' because the
             // elision
             // requires the last vowel to be removed.
-            if (mAutoCorrectOn
+            if (mAutoCorrectOn && !inAddress
                     && primaryCode != '\''
                     && (mJustRevertedSeparator == null
                             || mJustRevertedSeparator.length() == 0
@@ -2755,10 +2804,14 @@ public class LatinIME extends InputMethodService implements
         ((LatinKeyboard) inputView.getKeyboard()).setPreferredLetters(null);
 
         // Check if we have a suggestion engine attached.
-        if ((mSuggest == null || !isPredictionOn())) {
-            return;
-        }
-        
+        if (mSuggest == null) return;
+        // An email address being typed gets addresses, not words. (A pending
+        // "+ Add" offer stays until the user types on.)
+        final boolean offerShowing = mCandidateView != null
+                && mCandidateView.isShowingAddToDictionaryHint();
+        if (!(offerShowing && !mPredicting) && showEmailSuggestions()) return;
+        if (!isPredictionOn()) return;
+
         if (!mPredicting) {
             // Leave "Touch again to save" up until the user acts on it.
             if (mCandidateView != null && mCandidateView.isShowingAddToDictionaryHint()) return;
@@ -2838,10 +2891,7 @@ public class LatinIME extends InputMethodService implements
             boolean correctionAvailable) {
         setSuggestions(stringList, false, typedWordValid, correctionAvailable);
         if (mCandidateView != null) {
-            mCandidateView.setTypedWordAddable(!typedWordValid && mCorrectionMode > 0
-                    && !mNoLearning && QWords.isWord(typedWord)
-                    && !mSuggest.isValidWord(typedWord)
-                    && !mSuggest.isValidWord(typedWord.toString().toLowerCase()));
+            mCandidateView.setTypedWordAddable(!typedWordValid && canOfferToAdd(typedWord));
         }
         if (stringList.size() > 0) {
             if (correctionAvailable && !typedWordValid && stringList.size() > 1) {
@@ -2874,6 +2924,10 @@ public class LatinIME extends InputMethodService implements
     }
 
     public void pickSuggestionManually(int index, CharSequence suggestion) {
+        if (mShowingEmails) {
+            pickEmail(index, suggestion);
+            return;
+        }
         List<CharSequence> suggestions = mCandidateView.getSuggestions();
 
         final boolean correcting = TextEntryState.isCorrecting();
@@ -2941,9 +2995,7 @@ public class LatinIME extends InputMethodService implements
         }
 
         final boolean showingAddToDictionaryHint = index == 0 && !wasPrediction
-                && QWords.isWord(suggestion) && !mNoLearning
-                && mCorrectionMode > 0 && !mSuggest.isValidWord(suggestion)
-                && !mSuggest.isValidWord(suggestion.toString().toLowerCase());
+                && canOfferToAdd(suggestion);
 
         if (!correcting) {
             // Fool the state watcher so that a subsequent backspace will not do
@@ -2961,6 +3013,7 @@ public class LatinIME extends InputMethodService implements
             postUpdateOldSuggestions();
         }
         if (showingAddToDictionaryHint) {
+            mOfferRevertsWord = true;   // backspace now means "not that word"
             mCandidateView.showAddToDictionaryHint(suggestion);
             // The offer lives in the suggestion bar: bring it forward if the
             // Q Bar had switched to its tools.
@@ -3336,9 +3389,153 @@ public class LatinIME extends InputMethodService implements
             mContactsDictionary = null;
         }
         if (mSuggest != null) mSuggest.setContactsDictionary(mContactsDictionary);
+        QEmails.useContacts(this, want);
+    }
+
+    // ---- Qboard: email addresses ----------------------------------------------
+
+    private static boolean isEmailField(EditorInfo ei) {
+        if (ei == null) return false;
+        if ((ei.inputType & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return false;
+        int v = ei.inputType & EditorInfo.TYPE_MASK_VARIATION;
+        return v == EditorInfo.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                || v == 0xd0 /* TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS */;
+    }
+
+    /** The address-like text just before the cursor ("" if none). */
+    private String emailTokenBeforeCursor(InputConnection ic) {
+        if (ic == null) return "";
+        CharSequence before = ic.getTextBeforeCursor(256, 0);
+        if (before == null) return "";
+        int start = before.length();
+        while (start > 0 && QEmails.isEmailChar(before.charAt(start - 1))) start--;
+        return before.subSequence(start, before.length()).toString();
+    }
+
+    /**
+     * When an address is being typed (anything in an email field, or text
+     * with an "@" elsewhere) the bar shows addresses: what was typed, with the
+     * blue "+" if it can be kept, then saved, contact and domain matches.
+     * Returns true if it took the bar.
+     */
+    private boolean showEmailSuggestions() {
+        final boolean was = mShowingEmails;
+        mShowingEmails = false;
+        if (mCandidateView == null || mPasswordText || mCompletionOn || !isPredictionWanted()
+                || mLastSelectionStart != mLastSelectionEnd) {
+            return false;
+        }
+        final String token = emailTokenBeforeCursor(getCurrentInputConnection());
+        final int at = token.indexOf('@');
+        if (token.isEmpty() || at == 0
+                || (at < 0 && !isEmailField(getCurrentInputEditorInfo()))) {
+            if (was) clearSuggestions();   // the address is finished: put its matches away
+            return false;
+        }
+        ArrayList<CharSequence> list = new ArrayList<CharSequence>();
+        list.add(token);
+        list.addAll(QEmails.matches(token, MAX_PREDICTIONS));
+        final boolean addable = canOfferToAdd(token);
+        mShowingPredictions = false;
+        if (list.size() == 1 && !addable && !QEmails.isKnown(token)) {
+            // Nothing to offer yet: show the tools (with "@gmail.com", ".com").
+            clearSuggestions();
+            return true;
+        }
+        mShowingEmails = true;
+        setSuggestions(list, false, false, false);
+        mCandidateView.setTypedWordAddable(addable);
+        return true;
+    }
+
+    /** Put the chosen address in place of what was typed of it. */
+    private void pickEmail(int index, CharSequence email) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        ic.beginBatchEdit();
+        ic.finishComposingText();
+        String token = emailTokenBeforeCursor(ic);
+        if (!TextUtils.equals(token, email)) {
+            ic.deleteSurroundingText(token.length(), 0);
+            ic.commitText(email, 1);
+        }
+        mPredicting = false;
+        mComposing.setLength(0);
+        mWord.reset();
+        TextEntryState.reset();
+        mJustAccepted = true;
+        ic.endBatchEdit();
+        updateShiftKeyState(getCurrentInputEditorInfo());
+        if (canOfferToAdd(email)) {
+            offerToKeep(email, false);
+        } else {
+            mShowingEmails = false;
+            clearSuggestions();
+        }
+    }
+
+    /**
+     * The one "+ Add" offer in the bar, for a typed word, an address or
+     * something copied. expires: put it away by itself after a few seconds.
+     */
+    private void offerToKeep(CharSequence word, boolean expires) {
+        if (mCandidateView == null) return;
+        mOfferRevertsWord = false;
+        mCandidateView.showAddToDictionaryHint(word, expires);
+        if (mQBar != null && mQBar.isQBarEnabled()) mQBar.showSuggestions();
+    }
+
+    // ---- Qboard: offer to keep a copied word ----------------------------------
+
+    private static final long COPY_OFFER_WINDOW_MS = 60 * 1000;
+    private android.content.ClipboardManager mClipboard;
+    private String mCopiedWord;
+    private long mCopiedAt;
+
+    private final android.content.ClipboardManager.OnPrimaryClipChangedListener mClipListener =
+            new android.content.ClipboardManager.OnPrimaryClipChangedListener() {
+        public void onPrimaryClipChanged() {
+            mCopiedWord = copiedWord();
+            mCopiedAt = SystemClock.uptimeMillis();
+            if (mCopiedWord != null && isInputViewShown()) offerCopiedWord();
+        }
+    };
+
+    /** A single word or address that was just copied, or null. */
+    private String copiedWord() {
+        if (mClipboard == null) return null;
+        try {
+            android.content.ClipData clip = mClipboard.getPrimaryClip();
+            if (clip == null || clip.getItemCount() != 1) return null;
+            android.content.ClipDescription d = clip.getDescription();
+            if (d != null && d.getExtras() != null
+                    && d.getExtras().getBoolean("android.content.extra.IS_SENSITIVE")) {
+                return null;   // passwords and the like: don't look
+            }
+            CharSequence text = clip.getItemAt(0).getText();
+            if (text == null || text.length() > 260) return null;
+            String t = text.toString().trim();
+            // Drop quotes and punctuation picked up with the word.
+            int s = 0, e = t.length();
+            while (s < e && !Character.isLetterOrDigit(t.charAt(s))) s++;
+            while (e > s && !Character.isLetterOrDigit(t.charAt(e - 1))) e--;
+            t = t.substring(s, e);
+            return QWords.isWord(t) || QEmails.isEmail(t) ? t : null;
+        } catch (RuntimeException ex) {
+            return null;   // not allowed to read the clipboard right now
+        }
+    }
+
+    private void offerCopiedWord() {
+        String word = mCopiedWord;
+        mCopiedWord = null;
+        if (word == null || SystemClock.uptimeMillis() - mCopiedAt > COPY_OFFER_WINDOW_MS) return;
+        if (mPasswordText || !isPredictionWanted() || !canOfferToAdd(word)) return;
+        offerToKeep(word, true);
     }
 
     private void setNextSuggestions() {
+        if (showEmailSuggestions()) return;
         // QYN: show next-word predictions when we know the previous word,
         // otherwise fall back to the punctuation list.
         List<CharSequence> predictions = null;
@@ -3960,12 +4157,15 @@ public class LatinIME extends InputMethodService implements
     private void updateCorrectionMode() {
         mHasDictionary = mSuggest != null ? mSuggest.hasMainDictionary()
                 : false;
-        mAutoCorrectOn = (mAutoCorrectEnabled || mQuickFixes)
-                && !mInputTypeNoAutoCorrect && mHasDictionary;
-        mCorrectionMode = (mAutoCorrectOn && mAutoCorrectEnabled) ? Suggest.CORRECTION_FULL
-                : (mAutoCorrectOn ? Suggest.CORRECTION_BASIC
+        // Qboard: how suggestions are found is the same in every field; a
+        // field that asks for no correction only stops space replacing the
+        // word (mAutoCorrectOn), so the bar looks and behaves alike everywhere.
+        final boolean correcting = (mAutoCorrectEnabled || mQuickFixes) && mHasDictionary;
+        mAutoCorrectOn = correcting && !mInputTypeNoAutoCorrect;
+        mCorrectionMode = (correcting && mAutoCorrectEnabled) ? Suggest.CORRECTION_FULL
+                : (correcting ? Suggest.CORRECTION_BASIC
                         : Suggest.CORRECTION_NONE);
-        mCorrectionMode = (mBigramSuggestionEnabled && mAutoCorrectOn && mAutoCorrectEnabled) ? Suggest.CORRECTION_FULL_BIGRAM
+        mCorrectionMode = (mBigramSuggestionEnabled && correcting && mAutoCorrectEnabled) ? Suggest.CORRECTION_FULL_BIGRAM
                 : mCorrectionMode;
         if (suggestionsDisabled()) {
             mAutoCorrectOn = false;
