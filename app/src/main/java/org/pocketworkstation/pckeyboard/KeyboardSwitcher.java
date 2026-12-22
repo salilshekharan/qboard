@@ -370,8 +370,11 @@ public class KeyboardSwitcher implements
             case MODE_EMAIL:
             case MODE_IM:
             case MODE_WEB:
+                // The full layout puts the settings key on F1, so the
+                // "Show settings key" choice must reach it (issue #4).
                 return new KeyboardId(mFullMode == 1 ? KBD_COMPACT : KBD_FULL,
-                        KEYBOARDMODE_NORMAL, true, hasVoice);
+                        mHasSettingsKey ? KEYBOARDMODE_NORMAL_WITH_SETTINGS_KEY
+                                : KEYBOARDMODE_NORMAL, true, hasVoice);
             }
         }
         // TODO: generalize for any KeyboardId

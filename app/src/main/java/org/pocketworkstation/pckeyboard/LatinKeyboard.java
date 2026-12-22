@@ -63,6 +63,8 @@ public class LatinKeyboard extends Keyboard {
     private Key mShiftKey;
     private Key mEnterKey;
     private Key mF1Key;
+    // False when the user picked "Show settings key: Always hide".
+    private boolean mHasSettingsKey;
     private final Drawable mHintIcon;
     private Key mSpaceKey;
     private Key m123Key;
@@ -147,6 +149,11 @@ public class LatinKeyboard extends Keyboard {
                 R.dimen.spacebar_vertical_correction);
         mIsAlphaKeyboard = xmlLayoutResId == R.xml.kbd_qwerty;
         mIsAlphaFullKeyboard = xmlLayoutResId == R.xml.kbd_full;
+        mHasSettingsKey = mode == KeyboardSwitcher.KEYBOARDMODE_NORMAL_WITH_SETTINGS_KEY
+                || mode == KeyboardSwitcher.KEYBOARDMODE_URL_WITH_SETTINGS_KEY
+                || mode == KeyboardSwitcher.KEYBOARDMODE_EMAIL_WITH_SETTINGS_KEY
+                || mode == KeyboardSwitcher.KEYBOARDMODE_IM_WITH_SETTINGS_KEY
+                || mode == KeyboardSwitcher.KEYBOARDMODE_WEB_WITH_SETTINGS_KEY;
         mIsAlphaCompactKeyboard = xmlLayoutResId == R.xml.kbd_compact;
         mIsFnFullKeyboard = xmlLayoutResId == R.xml.kbd_full_fn || xmlLayoutResId == R.xml.kbd_compact_fn;
         // The index of space key is available only after Keyboard constructor has finished.
@@ -257,10 +264,11 @@ public class LatinKeyboard extends Keyboard {
 
     /**
      * QYN: on every letter (typing) layout, long-pressing Shift opens settings,
-     * and the Shift key shows a small amber gear hint.
+     * and the Shift key shows a small amber gear hint. Not when the user
+     * chose "Show settings key: Always hide" (issue #4).
      */
     /* package */ boolean hasSettingsOnShift() {
-        return !LatinIME.sKeyboardSettings.qbarEnabled
+        return mHasSettingsKey && !LatinIME.sKeyboardSettings.qbarEnabled
                 && (mIsAlphaKeyboard || mIsAlphaFullKeyboard || mIsAlphaCompactKeyboard);
     }
 
@@ -327,8 +335,10 @@ public class LatinKeyboard extends Keyboard {
         } else if (mIsAlphaFullKeyboard) {
         	if (mVoiceEnabled && mHasVoiceButton) {
         		setMicF1Key(mF1Key);
-        	} else {
+        	} else if (mHasSettingsKey) {
         		setSettingsF1Key(mF1Key);
+        	} else {
+        		setNonMicF1Key(mF1Key, ",", R.xml.popup_comma);
         	}
         } else if (mIsFnFullKeyboard) {
     		setMicF1Key(mF1Key);        	

@@ -235,6 +235,13 @@ public class LatinIMESettings extends QActivity {
         if (state == 2) {
             Row ready = info(null, s(R.string.q_setup_ready), s(R.string.q_setup_ready_summary));
             ready.view.addView(stepBadge(0, true), 0);
+            // Android hides this list deep in system settings; link to it so
+            // Qboard can be switched off again from here (issue #1).
+            link(null, s(R.string.q_setup_manage), s(R.string.q_setup_manage_summary), new Runnable() {
+                public void run() {
+                    startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
+                }
+            });
         } else {
             setupStep(1, state >= 1, state == 0, s(R.string.q_setup_enable), s(R.string.q_setup_enable_summary),
                     s(R.string.q_setup_enable_action), new Runnable() {

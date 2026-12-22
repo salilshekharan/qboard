@@ -22,6 +22,8 @@
     <string name="q_setup_select_action">Switch</string>
     <string name="q_setup_ready">Qboard is your keyboard</string>
     <string name="q_setup_ready_summary">Tap the field at the bottom to try it.</string>
+    <string name="q_setup_manage">Manage keyboards</string>
+    <string name="q_setup_manage_summary">Turn Qboard or other keyboards on or off in Android settings.</string>
 
     <!-- Pages -->
     <string name="q_page_look">Look and layout</string>
