@@ -29,7 +29,7 @@
 | 😀 **Full emoji panel** | Categories, search, favourites, skin tones, and your most used first. |
 | 🅠 **A live Q Bar** | Suggestions while you type, tools when you don't, and a Q that tells you what is going on. |
 | 🎨 **Themes** | Light, Dark, six community themes, or your own. |
-| 🌍 **58 layouts** | More than 40 languages, in 4-row and 5-row forms. |
+| 🌍 **43 layouts** | 31 languages, in 5-row form, 4-row form or both. |
 | 🔒 **Private and open** | No internet permission. Nothing you type is recorded or sent. All the code is here to read. |
 
 ## Standing on Hacker's Keyboard
@@ -100,12 +100,14 @@ A built-in English dictionary of about 166,000 words corrects typos, predicts yo
 
 ### Languages
 
-Qboard carries the layouts of Hacker's Keyboard: **58 layouts for more than 40 languages**. Switch on the ones you type in under *Input languages*, then slide your finger along the space bar to change between them.
+Qboard carries the layouts of Hacker's Keyboard: **43 layouts for 31 languages**. Switch on the ones you type in under *Input languages*, then slide your finger along the space bar to change between them.
 
 <details>
 <summary>Show all layouts</summary>
 
-Arabic · Armenian · Bulgarian (phonetic and standard) · Catalan · Chinese (simplified and traditional, Latin keys) · Croatian · Czech (QWERTZ and QWERTY) · Danish · Dutch · English (US, UK, Dvorak, Carpalx) · Finnish · French (France and Canada) · Georgian · German (QWERTZ and Neo2) · Greek · Hebrew · Hungarian (QWERTZ and QWERTY) · Indonesian · Italian · Japanese (Latin keys) · Korean (Latin keys) · Lao · Latvian · Lithuanian · Norwegian · Persian · Polish · Portuguese (Brazil and Portugal) · Romanian · Romansh · Russian (standard and phonetic) · Serbian · Sinhala · Slovak (QWERTZ and QWERTY) · Slovenian · Spanish (Spain, Latin America, US) · Swedish · Tagalog · Tamil · Thai · Turkish · Ukrainian · Vietnamese
+Arabic · Armenian · Bulgarian (phonetic and standard) · Croatian · Czech (QWERTZ and QWERTY) · Danish · English (US, UK, Dvorak, Carpalx) · Finnish · French (France and Canada) · German (QWERTZ and Neo2) · Greek · Hebrew · Hungarian (QWERTZ and QWERTY) · Italian · Lao · Lithuanian · Norwegian · Persian · Portuguese (Portugal) · Romanian · Russian (standard and phonetic) · Serbian · Sinhala · Slovak (QWERTZ and QWERTY) · Slovenian · Spanish (Spain, Latin America, US) · Swedish · Tamil · Thai · Turkish · Ukrainian
+
+The language list in the app also offers some languages that have no layout of their own in Qboard, such as Polish, Dutch and Vietnamese.
 
 </details>
 
