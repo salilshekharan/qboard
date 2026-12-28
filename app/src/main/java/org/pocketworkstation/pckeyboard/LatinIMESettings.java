@@ -392,6 +392,8 @@ public class LatinIMESettings extends QActivity {
         section(s(R.string.q_sec_labels));
         choice(LatinIME.PREF_HINT_MODE, s(R.string.title_hint_mode), R.array.hint_modes,
                 R.array.hint_modes_values, s(R.string.default_hint_mode));
+        choice(GlobalKeyboardSettings.PREF_HINT_COLOR, s(R.string.q_hint_color), R.array.q_hint_color_entries,
+                R.array.q_hint_color_values, GlobalKeyboardSettings.HINT_COLOR_ACCENT);
         slider("pref_label_scale_v2", s(R.string.title_label_scale),
                 new Range(0.5f, 2.0f, 0, true, true, null), "1.0", null);
 
@@ -582,6 +584,8 @@ public class LatinIMESettings extends QActivity {
                 s(R.string.default_long_press_duration), null);
 
         section(s(R.string.q_sec_special_keys));
+        choice(GlobalKeyboardSettings.PREF_FN_TAP, s(R.string.q_fn_tap), R.array.q_fn_tap_entries,
+                R.array.q_fn_tap_values, GlobalKeyboardSettings.FN_TAP_SYMBOLS);
         choice(PREF_SETTINGS_KEY, s(R.string.prefs_settings_key), R.array.settings_key_modes,
                 R.array.settings_key_modes_values, s(R.string.settings_key_mode_always_show));
         choice("voice_mode", s(R.string.voice_input), R.array.voice_input_modes,
@@ -712,6 +716,14 @@ public class LatinIMESettings extends QActivity {
         section(s(R.string.q_sec_privacy));
         info(QUi.IC_SHIELD, s(R.string.q_privacy_title), s(R.string.q_privacy_long));
 
+        section(s(R.string.q_sec_whats_new));
+        info(null, s(R.string.q_new_emoji), s(R.string.q_new_emoji_summary));
+        info(null, s(R.string.q_new_island), s(R.string.q_new_island_summary));
+        info(null, s(R.string.q_new_fn), s(R.string.q_new_fn_summary));
+        info(null, s(R.string.q_new_keys), s(R.string.q_new_keys_summary));
+        link(QUi.IC_OPEN, s(R.string.q_new_notes), s(R.string.q_new_notes_summary),
+                url(REPO_URL + "/releases"));
+
         section(s(R.string.q_sec_project));
         link(QUi.IC_CODE, s(R.string.q_about_source), s(R.string.q_about_source_summary), url(REPO_URL));
         link(QUi.IC_PALETTE, s(R.string.theme_gallery_more), s(R.string.q_about_themes_summary),
@@ -723,6 +735,7 @@ public class LatinIMESettings extends QActivity {
         info(null, s(R.string.q_credit_hk), s(R.string.q_credit_hk_summary));
         info(null, s(R.string.q_credit_dict), s(R.string.q_credit_dict_summary));
         info(null, s(R.string.q_credit_font), s(R.string.q_credit_font_summary));
+        info(null, s(R.string.q_credit_emoji), s(R.string.q_credit_emoji_summary));
         note(s(R.string.q_license_note));
     }
 

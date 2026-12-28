@@ -63,6 +63,10 @@ public class LatinKeyboardView extends LatinKeyboardBaseView {
     static final int KEYCODE_SHIFT_LONGPRESS = -106;
     // QYN: internal code sent by the bubble's Autocorrect button.
     static final int KEYCODE_TOGGLE_AUTOCORRECT = -107;
+    /** The 1/2 key on the symbols pages (key_sym_page in keycodes.xml). */
+    static final int KEYCODE_SYM_PAGE = -108;
+    /** Sent when Fn is held while tapping it opens symbols. */
+    static final int KEYCODE_FN_LONGPRESS = -109;
     static final int KEYCODE_COMPOSE = -10024;
     
 	// The following keycodes match (negative) KeyEvent keycodes.
@@ -256,6 +260,12 @@ public class LatinKeyboardView extends LatinKeyboardBaseView {
             showSettingsBubble(key);
             invokeOnKey(KEYCODE_SHIFT_LONGPRESS);
             // Return false so the Shift key's own press/release keeps working normally.
+            return false;
+        } else if (primaryCode == KEYCODE_FN && LatinIME.sKeyboardSettings.fnTapSymbols) {
+            // This swaps the layout under the finger, so this key won't see its release.
+            key.pressed = false;
+            invokeOnKey(KEYCODE_FN_LONGPRESS);
+            // Return false so that releasing Fn still ends a chord (hold Fn, press F5).
             return false;
         } else if (primaryCode == KEYCODE_DPAD_CENTER) {
             return invokeOnKey(KEYCODE_COMPOSE);

@@ -21,3 +21,6 @@ keystore.properties
 
 # Dictionary build inputs (downloaded by tools/dictionary/fetch_sources.py)
 /tools/dictionary/sources/
+
+# Emoji build inputs (downloaded by tools/emoji/build_emoji.py)
+/tools/emoji/sources/

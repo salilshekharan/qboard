@@ -16,6 +16,11 @@
         <intent>
             <action android:name="org.pocketworkstation.DICT" />
         </intent>
+        <!-- Lets the Q island show the name and icon of the app being typed in. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <intent>
             <action android:name="com.menny.android.anysoftkeyboard.DICTIONARY" />
         </intent>

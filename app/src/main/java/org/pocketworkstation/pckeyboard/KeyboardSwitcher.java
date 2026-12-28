@@ -87,6 +87,12 @@ public class KeyboardSwitcher implements
     private static final int KBD_COMPACT = R.xml.kbd_compact;
     private static final int KBD_COMPACT_FN = R.xml.kbd_compact_fn;
 
+    // Symbols pages opened by tapping Fn, by full mode (1 compact, 2 full) and page.
+    private static final int[][] KBD_SYM_PAGES = {
+        { R.xml.kbd_compact_sym, R.xml.kbd_compact_sym2 },
+        { R.xml.kbd_full_sym, R.xml.kbd_full_sym2 },
+    };
+
     private LatinKeyboardView mInputView;
     private static final int[] ALPHABET_MODES = { KEYBOARDMODE_NORMAL,
             KEYBOARDMODE_URL, KEYBOARDMODE_EMAIL, KEYBOARDMODE_IM,
@@ -463,6 +469,34 @@ public class KeyboardSwitcher implements
         }
     }
 
+    /* package */ static boolean isSymPageLayout(int xml) {
+        for (int[] pages : KBD_SYM_PAGES) {
+            if (xml == pages[0] || xml == pages[1]) return true;
+        }
+        return false;
+    }
+
+    /** Whether one of the symbols pages opened by the Fn key is showing. */
+    public boolean isSymPage() {
+        return mCurrentId != null && isSymPageLayout(mCurrentId.mXml);
+    }
+
+    /** Opens the first symbols page, or flips to the other page if one is open. */
+    public void showNextSymPage() {
+        if (mInputView == null || mFullMode <= 0) return;
+        final int[] pages = KBD_SYM_PAGES[mFullMode == 1 ? 0 : 1];
+        final int xml = mCurrentId != null && mCurrentId.mXml == pages[0] ? pages[1] : pages[0];
+        KeyboardId id = new KeyboardId(xml,
+                mHasSettingsKey ? KEYBOARDMODE_SYMBOLS_WITH_SETTINGS_KEY
+                        : KEYBOARDMODE_SYMBOLS, false, hasVoiceButton(false));
+        LatinKeyboard keyboard = getKeyboard(id);
+        mCurrentId = id;
+        mInputView.setKeyboard(keyboard);
+        mInputView.setShiftState(Keyboard.SHIFT_OFF);
+        keyboard.setImeOptions(mInputMethodService.getResources(), mMode, mImeOptions);
+        keyboard.updateSymbolIcons(mIsAutoCompletionActive);
+    }
+
     public void setCtrlIndicator(boolean active) {
         if (mInputView == null) return;
         mInputView.setCtrlIndicator(active);
@@ -480,7 +514,7 @@ public class KeyboardSwitcher implements
     
     public void toggleShift() {
         //Log.i(TAG, "toggleShift isAlphabetMode=" + isAlphabetMode() + " mSettings.fullMode=" + mSettings.fullMode);
-        if (isAlphabetMode())
+        if (isAlphabetMode() || isSymPage())
             return;
         if (mFullMode > 0) {
             boolean shifted = mInputView.isShiftAll();
@@ -645,6 +679,13 @@ public class KeyboardSwitcher implements
             }
             if (newLayout == ThemeManager.CUSTOM_LAYOUT_ID) {
                 mInputView.applyQTheme(ThemeManager.loadSelected(mInputMethodService));
+            }
+            mInputView.setBuiltinTheme(newLayout == 8 ? QTheme.builtinLight()
+                    : newLayout == 9 ? QTheme.builtinDark() : null);
+            boolean clean = newLayout == 8 || newLayout == 9 || newLayout == ThemeManager.CUSTOM_LAYOUT_ID;
+            if (clean != LatinKeyboard.sCleanSpaceBar) {
+                LatinKeyboard.sCleanSpaceBar = clean;
+                mKeyboards.clear();
             }
             mInputView.setExtensionLayoutResId(THEMES[newLayout]);
             mInputView.setOnKeyboardActionListener(mInputMethodService);

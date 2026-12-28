@@ -41,6 +41,15 @@ public final class GlobalKeyboardSettings {
     public boolean autoKeySize = true;
     // QYN: always-on Q Bar (suggestions + context toolbar) above the keys.
     public boolean qbarEnabled = true;
+    // Qboard: tapping Fn opens the symbols pages, holding it opens the Fn layer.
+    public static final String PREF_FN_TAP = "pref_fn_tap";
+    public static final String FN_TAP_SYMBOLS = "symbols";
+    public boolean fnTapSymbols = true;
+    public static final String PREF_HINT_COLOR = "pref_hint_color";
+    public static final String HINT_COLOR_ACCENT = "accent";
+    public static final String HINT_COLOR_SUBTLE = "subtle";
+    /** "accent", "subtle", or a colour such as "#FF9500". */
+    public String hintColor = HINT_COLOR_ACCENT;
     //
     // Read by LatinKeyboardView
     public boolean showTouchPos = false;
@@ -142,6 +151,18 @@ public final class GlobalKeyboardSettings {
             public void set(String val) { sendSlideKeys = Integer.valueOf(val); }
             public String getDefault() { return "0"; }
             public int getFlags() { return FLAG_PREF_NONE; }
+        });
+
+        addStringPref(PREF_FN_TAP, new StringPref() {
+            public void set(String val) { fnTapSymbols = FN_TAP_SYMBOLS.equals(val); }
+            public String getDefault() { return FN_TAP_SYMBOLS; }
+            public int getFlags() { return FLAG_PREF_RESET_KEYBOARDS; }
+        });
+
+        addStringPref(PREF_HINT_COLOR, new StringPref() {
+            public void set(String val) { hintColor = val; }
+            public String getDefault() { return HINT_COLOR_ACCENT; }
+            public int getFlags() { return FLAG_PREF_RESET_KEYBOARDS; }
         });
 
         addBooleanPref("qbar_enabled", new BooleanPref() {

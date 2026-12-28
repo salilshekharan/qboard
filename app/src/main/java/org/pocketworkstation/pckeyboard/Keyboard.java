@@ -301,6 +301,8 @@ public class Keyboard {
         public boolean isCursor;
         public String hint; // Set by LatinKeyboardBaseView
         public String altHint; // Set by LatinKeyboardBaseView
+        /** Second line drawn in bold under the label (what holding the key does), or null. */
+        public String subLabel;
 
         /**
          * Flags that specify the anchoring to edges of the keyboard for detecting touch events

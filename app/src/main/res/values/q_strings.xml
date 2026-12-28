@@ -49,6 +49,38 @@
     <string name="q_sec_corrections">Corrections</string>
     <string name="q_sec_capitals">Capitals</string>
     <string name="q_sec_special_keys">Special keys</string>
+    <string name="q_hint_color">Second-function colour</string>
+    <string-array name="q_hint_color_entries">
+        <item>Theme accent</item>
+        <item>Subtle grey</item>
+        <item>Blue</item>
+        <item>Teal</item>
+        <item>Green</item>
+        <item>Orange</item>
+        <item>Red</item>
+        <item>Pink</item>
+        <item>Purple</item>
+    </string-array>
+    <string-array name="q_hint_color_values" translatable="false">
+        <item>accent</item>
+        <item>subtle</item>
+        <item>#0A84FF</item>
+        <item>#12A5A5</item>
+        <item>#30B454</item>
+        <item>#FF9500</item>
+        <item>#FF453A</item>
+        <item>#FF4F9A</item>
+        <item>#A45BF0</item>
+    </string-array>
+    <string name="q_fn_tap">Fn key tap</string>
+    <string-array name="q_fn_tap_entries">
+        <item>Symbols (hold for Fn layer)</item>
+        <item>Fn layer</item>
+    </string-array>
+    <string-array name="q_fn_tap_values" translatable="false">
+        <item>symbols</item>
+        <item>fn</item>
+    </string-array>
     <string name="q_sec_modifiers">Ctrl, Alt and Meta</string>
     <string name="q_sec_vibration">Vibration</string>
     <string name="q_sec_sound">Sound</string>
@@ -111,7 +143,20 @@
     <!-- About -->
     <string name="q_about_version">Version %1$s</string>
     <string name="q_privacy_title">Private by design</string>
-    <string name="q_privacy_long">Qboard does not ask for the internet permission, so it cannot send anything anywhere. Suggestions, learned words and settings stay on this device. Contact names are used only if you switch that on.</string>
+    <string name="q_privacy_long">Qboard does not ask for the internet permission, so it cannot send anything anywhere. Nothing you type is recorded or uploaded. Suggestions, learned words, favourite emoji and settings stay on this device. Contact names are used only if you switch that on. The code is open source, so anyone can check.</string>
+    <string name="q_sec_whats_new">New in this version</string>
+    <string name="q_new_emoji">Emoji panel</string>
+    <string name="q_new_emoji_summary">Tap the emoji button in the Q Bar. The keys become a full panel with categories, search, favourites and your most used first. Hold an emoji for its name, skin tones and the star.</string>
+    <string name="q_new_island">The live Q</string>
+    <string name="q_new_island_summary">The Q ripples as you type and tells you about the app you are in, charging, Caps Lock and private fields. Hold it for the time, battery and words typed today.</string>
+    <string name="q_new_fn">Symbols on the Fn key</string>
+    <string name="q_new_fn_summary">Tap Fn for a full page of symbols. Hold it for the Fn layer. Change this under Keys and long-press.</string>
+    <string name="q_new_keys">Clearer keys</string>
+    <string name="q_new_keys_summary">Second functions are drawn in colour, the action key carries the accent, and you can pick the colour under Look and layout.</string>
+    <string name="q_new_notes">Release notes</string>
+    <string name="q_new_notes_summary">Everything that changed, on GitHub</string>
+    <string name="q_credit_emoji">Emoji data</string>
+    <string name="q_credit_emoji_summary">Emoji names and search words come from Unicode data files, under the Unicode License.</string>
     <string name="q_about_source">Source code</string>
     <string name="q_about_source_summary">Qboard is open source under the Apache 2.0 licence</string>
     <string name="q_about_themes_summary">Download community themes or share your own</string>

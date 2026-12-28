@@ -173,6 +173,7 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
 
     // Miscellaneous constants
     /* package */ static final int NOT_A_KEY = -1;
+    private static final float MAX_LABEL_WIDTH_RATIO = 0.8f;
     private static final int NUMBER_HINT_VERTICAL_ADJUSTMENT_PIXEL = -1;
 
     // XML attribute
@@ -972,7 +973,7 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
 
         final Paint paint = mPaint;
         final Paint paintHint = mPaintHint;
-        paintHint.setColor(mKeyHintColor);
+        paintHint.setColor(hintColor());
         final Drawable keyBackground = mKeyBackground;
         final Rect clipRegion = mClipRegion;
         final Rect padding = mPadding;
@@ -1048,6 +1049,7 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
 
             // Switch the character to uppercase if shift is pressed
             String label = key.getCaseLabel();
+            final QTheme polish = polishTheme();
 
             float yscale = 1.0f;
             final Rect bounds = keyBackground.getBounds();
@@ -1069,16 +1071,44 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
                 keyBackground.setAlpha(mBackgroundAlpha);
             }
             keyBackground.draw(canvas);
+            // Qboard: the action key (Enter, Done, Send, Search) carries the accent.
+            final boolean actionKey = polish != null && key.codes != null && key.codes.length > 0
+                    && key.codes[0] == 10 && !key.isCursor;
+            if (actionKey) {
+                if (mActionKeyFace == null) {
+                    mActionKeyFace = new QKeyDrawable(getResources(), polish, polish.accent, true, 0);
+                    mActionKeyPressedFace = new QKeyDrawable(getResources(), polish,
+                            QUi.mix(polish.accent, polish.isDark() ? 0xFFFFFFFF : 0xFF000000, 0.22f) | 0xFF000000,
+                            true, 0);
+                    mActionIconFilter = new PorterDuffColorFilter(QTheme.contrastOn(polish.accent),
+                            PorterDuff.Mode.SRC_IN);
+                }
+                Drawable face = key.pressed ? mActionKeyPressedFace : mActionKeyFace;
+                face.setBounds(keyBackground.getBounds());
+                face.draw(canvas);
+                paint.setColor(QTheme.contrastOn(polish.accent));
+            }
             if (yscale != 1.0f)  canvas.restore();
+            if (polish != null && label != null && isArrowKey(key)) {
+                drawArrow(canvas, key, padding, paint.getColor());
+                label = null;
+            }
 
             boolean shouldDrawIcon = true;
             if (label != null) {
                 // For characters, use large font. For labels like "Done", use small font.
-                final int labelSize;
+                int labelSize;
                 if (label.length() > 1 && key.codes.length < 2) {
                     //Log.i(TAG, "mLabelTextSize=" + mLabelTextSize + " LatinIME.sKeyboardSettings.labelScale=" + LatinIME.sKeyboardSettings.labelScale);
-                    labelSize = (int)(mLabelTextSize * mLabelScale);
+                    // Qboard: word labels are a touch smaller, so they sit evenly
+                    // beside the letters.
+                    labelSize = (int)(mLabelTextSize * mLabelScale * (polish != null ? 0.86f : 1f));
                     paint.setTypeface(mLabelTypeface);
+                    // Shrink long labels ("Done" on a narrow Enter key) to stay inside the key.
+                    paint.setTextSize(labelSize);
+                    final float labelWidth = paint.measureText(label);
+                    final float maxWidth = key.width * MAX_LABEL_WIDTH_RATIO;
+                    if (labelWidth > maxWidth) labelSize = (int)(labelSize * maxWidth / labelWidth);
                 } else {
                     labelSize = (int)(mKeyTextSize * mLabelScale);
                     paint.setTypeface(mKeyTextStyle);
@@ -1093,8 +1123,17 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
 
                 // Draw hint label (if present) behind the main key
                 String hint = key.getHintLabel(showHints7Bit(), showHintsAll());
+                String altHint = key.getAltHintLabel(showHints7Bit(), showHintsAll());
+                // Qboard: a key carrying two hints keeps them small and in opposite
+                // corners, clear of its own label.
+                // A key's second line (the Fn key's "Fn") is its hold action: it is
+                // drawn like every other hint, in the corner.
+                if (key.subLabel != null && hint.equals("")) hint = key.subLabel.toString();
+                final boolean twoHints = !hint.equals("") && !altHint.equals("");
+                final double hintScale = twoHints || key.subLabel != null ? 0.44
+                        : polish != null ? 0.5 : 0.6;
                 if (!hint.equals("") && !(key.isShifted() && key.shiftLabel != null && hint.charAt(0) == key.shiftLabel.charAt(0))) {
-                    int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale);
+                    int hintTextSize = (int)(mKeyTextSize * hintScale * mLabelScale);
                     paintHint.setTextSize(hintTextSize);
 
                     final int hintLabelHeight = getLabelHeight(paintHint, hintTextSize);
@@ -1108,14 +1147,15 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
                 }
 
                 // Draw alternate hint label (if present) behind the main key
-                String altHint = key.getAltHintLabel(showHints7Bit(), showHintsAll());
                 if (!altHint.equals("")) {
-                    int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale);
+                    int hintTextSize = (int)(mKeyTextSize * hintScale * mLabelScale);
                     paintHint.setTextSize(hintTextSize);
 
                     final int hintLabelHeight = getLabelHeight(paintHint, hintTextSize);
                     int x = key.width - padding.right;
-                    int baseline = padding.top + hintLabelHeight * (hint.equals("") ? 12 : 26)/10;
+                    int baseline = twoHints
+                            ? key.height - padding.bottom - hintLabelHeight * 5/10
+                            : padding.top + hintLabelHeight * 12/10;
                     if (Character.getType(altHint.charAt(0)) == Character.NON_SPACING_MARK) {
                         drawDeadKeyLabel(canvas, altHint, x, baseline, paintHint);
                     } else {
@@ -1128,7 +1168,10 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
                 final int centerY = (key.height + padding.top - padding.bottom) / 2;
                 final float baseline = centerY
                         + labelHeight * KEY_LABEL_VERTICAL_ADJUSTMENT_FACTOR;
-                if (key.isDeadKey()) {
+                if (key.subLabel != null) {
+                    // Sits a little low, leaving the corner to the hold action.
+                    canvas.drawText(label, centerX, baseline + labelHeight * 0.14f, paint);
+                } else if (key.isDeadKey()) {
                     drawDeadKeyLabel(canvas, label, centerX, baseline, paint);
                 } else {
                     canvas.drawText(label, centerX, baseline, paint);
@@ -1194,6 +1237,10 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
 
                 if (isSettingsKey) {
                     icon.setColorFilter(mSettingsIconFilter);
+                    icon.draw(canvas);
+                    icon.setColorFilter(null);
+                } else if (actionKey) {
+                    icon.setColorFilter(mActionIconFilter);
                     icon.draw(canvas);
                     icon.setColorFilter(null);
                 } else if (iconColorFilter != null) {
@@ -1418,7 +1465,11 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
             return false;
         if (tracker.isInSlidingKeyInput())
             return false;
+        final Keyboard oldKeyboard = mKeyboard;
         boolean result = onLongPress(popupKey);
+        if (!result && mKeyboard != oldKeyboard) {
+            tracker.resyncAfterLayoutChange();
+        }
         if (result) {
             dismissKeyPreview();
             mMiniKeyboardTrackerId = tracker.mPointerId;
@@ -1631,10 +1682,109 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
 
     /** QYN: theme colours for the Q Bar. */
     public int getKeyTextColor() { return mKeyTextColor; }
+    public Typeface getKeyTypeface() { return mKeyTextStyle; }
     public int getKeyHintColor() { return mKeyHintColor; }
+
+    /** The colour of the small second-function labels, as chosen in settings. */
+    private int hintColor() {
+        String c = LatinIME.sKeyboardSettings.hintColor;
+        if (c == null || GlobalKeyboardSettings.HINT_COLOR_SUBTLE.equals(c)) return mKeyHintColor;
+        QTheme polish = polishTheme();
+        int wanted;
+        if (GlobalKeyboardSettings.HINT_COLOR_ACCENT.equals(c)) {
+            // Classic themes have no accent of their own: they keep their hint colour.
+            if (polish == null) return mKeyHintColor;
+            wanted = polish.accent | 0xFF000000;
+        } else {
+            try {
+                wanted = android.graphics.Color.parseColor(c);
+            } catch (IllegalArgumentException e) {
+                return mKeyHintColor;
+            }
+        }
+        if (polish == null) return wanted;
+        if (wanted != mHintWanted || polish != mHintTheme) {
+            mHintWanted = wanted;
+            mHintTheme = polish;
+            mHintLegible = legibleOn(legibleOn(wanted, polish.key), polish.functionKey);
+        }
+        return mHintLegible;
+    }
+
+    private int mHintWanted, mHintLegible;
+    private QTheme mHintTheme;
+
+    private static double lum(int c) {
+        double[] v = { ((c >> 16) & 0xFF) / 255.0, ((c >> 8) & 0xFF) / 255.0, (c & 0xFF) / 255.0 };
+        for (int i = 0; i < 3; i++) {
+            v[i] = v[i] <= 0.03928 ? v[i] / 12.92 : Math.pow((v[i] + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    }
+
+    private static double contrast(int a, int b) {
+        double la = lum(a), lb = lum(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    /**
+     * A small label must stand out from the key under it: the colour keeps its
+     * hue and moves toward white (on dark keys) or black (on light keys) until
+     * it does.
+     */
+    private static int legibleOn(int color, int face) {
+        final int toward = lum(face) < 0.35 ? 0xFFFFFFFF : 0xFF000000;
+        int c = color | 0xFF000000;
+        for (int i = 1; i <= 8 && contrast(c, face) < 3.6; i++) {
+            c = QUi.mix(color, toward, i * 0.1f) | 0xFF000000;
+        }
+        return c;
+    }
 
     // ---- Qboard theme engine -----------------------------------------------------
     private QTheme mQTheme;
+    private QTheme mBuiltinTheme;
+    private Drawable mActionKeyFace, mActionKeyPressedFace;
+    private PorterDuffColorFilter mActionIconFilter;
+    private final android.graphics.Path mArrowPath = new android.graphics.Path();
+    private final Paint mArrowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    /** Qboard Light/Dark are drawn from XML; this tells the view their colours. */
+    public void setBuiltinTheme(QTheme t) {
+        mBuiltinTheme = t;
+        mActionKeyFace = null;
+    }
+
+    /** The Qboard theme in use, or null for a classic theme (which is left as it was). */
+    private QTheme polishTheme() {
+        return mQTheme != null ? mQTheme : mBuiltinTheme;
+    }
+
+    private static boolean isArrowKey(Key key) {
+        int c = key.codes != null && key.codes.length > 0 ? key.codes[0] : 0;
+        return c <= -19 && c >= -22;
+    }
+
+    /** A cursor key as a clean chevron in place of the font's hollow triangle. */
+    private void drawArrow(Canvas canvas, Key key, Rect padding, int color) {
+        final float d = getResources().getDisplayMetrics().density;
+        final float cx = (key.width + padding.left - padding.right) / 2f;
+        final float cy = (key.height + padding.top - padding.bottom) / 2f;
+        final float a = 5.5f * d, b = 3.2f * d;   // half length, half depth
+        mArrowPath.rewind();
+        switch (key.codes[0]) {
+        case -21: mArrowPath.moveTo(cx + b, cy - a); mArrowPath.lineTo(cx - b, cy); mArrowPath.lineTo(cx + b, cy + a); break;
+        case -22: mArrowPath.moveTo(cx - b, cy - a); mArrowPath.lineTo(cx + b, cy); mArrowPath.lineTo(cx - b, cy + a); break;
+        case -19: mArrowPath.moveTo(cx - a, cy + b); mArrowPath.lineTo(cx, cy - b); mArrowPath.lineTo(cx + a, cy + b); break;
+        default:  mArrowPath.moveTo(cx - a, cy - b); mArrowPath.lineTo(cx, cy + b); mArrowPath.lineTo(cx + a, cy - b); break;
+        }
+        mArrowPaint.setStyle(Paint.Style.STROKE);
+        mArrowPaint.setStrokeWidth(2.2f * d);
+        mArrowPaint.setStrokeCap(Paint.Cap.ROUND);
+        mArrowPaint.setStrokeJoin(Paint.Join.ROUND);
+        mArrowPaint.setColor(color);
+        canvas.drawPath(mArrowPath, mArrowPaint);
+    }
 
     /** Accent colour for the Q Bar: the theme's accent, or Qboard amber. */
     public int getThemeAccent() {
@@ -1644,6 +1794,7 @@ public class LatinKeyboardBaseView extends View implements PointerTracker.UIProx
     /** Draw this keyboard with a theme-engine theme (see QTheme). */
     public void applyQTheme(QTheme t) {
         mQTheme = t;
+        mActionKeyFace = null;
         if (t == null) return;
         setBackgroundColor(t.background);
         mKeyBackground = QKeyDrawable.keyBackground(getResources(), t);

@@ -2,8 +2,8 @@
 
 <p align="center">
   <b>A real keyboard for your phone.</b><br>
-  Number row, Ctrl, Alt, Esc, Tab and arrow keys, with smart suggestions and themes you choose.<br>
-  No internet permission. What you type never leaves your phone.
+  Number row, Ctrl, Alt, Esc, Tab and arrow keys, with smart suggestions, a full emoji panel and themes you choose.<br>
+  No internet permission. Nothing you type is recorded or sent. Open source.
 </p>
 
 <p align="center">
@@ -17,14 +17,20 @@
 </p>
 
 <p align="center">
-  <img src="docs/demo-typing.gif" alt="Typing with Qboard: autocorrect, next-word suggestions, adding a word and removing a suggestion" width="330">
-  &nbsp;&nbsp;
-  <img src="docs/demo-themes.gif" alt="Browsing Qboard themes and switching to the dark theme" width="262">
+  <img src="docs/themes.png" alt="Qboard in four themes: Qboard Light, Qboard Dark, Neon Mint and Sakura. Each shows a number row, Tab, Ctrl, Alt and arrow keys, with second functions in the theme's accent colour." width="860">
 </p>
 
-<p align="center">
-  <img src="docs/screens.png" alt="Qboard home screen, theme gallery and settings in light and dark" width="860">
-</p>
+## At a glance
+
+| | |
+|---|---|
+| ⌨️ **Every key** | Number row, Tab, Ctrl, Alt, Esc, arrows and F-keys. Works in terminals and remote desktops. |
+| 🔣 **Symbols one tap away** | Tap **Fn** for a full symbols page, hold it for the Fn layer. |
+| 😀 **Full emoji panel** | Categories, search, favourites, skin tones, and your most used first. |
+| 🅠 **A live Q Bar** | Suggestions while you type, tools when you don't, and a Q that tells you what is going on. |
+| 🎨 **Themes** | Light, Dark, six community themes, or your own. |
+| 🌍 **58 layouts** | More than 40 languages, in 4-row and 5-row forms. |
+| 🔒 **Private and open** | No internet permission. Nothing you type is recorded or sent. All the code is here to read. |
 
 ## Standing on Hacker's Keyboard
 
@@ -46,16 +52,64 @@ Thank you, Klaus, and everyone who contributed to Hacker's Keyboard.
 
 Updating from an older Qboard or QYN Keyboard? Install over it. Your settings stay.
 
-## What you get
+## Take the tour
 
-| | |
-|---|---|
-| ⌨️ **Every key** | A full 5-row layout with numbers, Ctrl, Alt, Esc, Tab, arrows and F-keys. Works in terminals and remote desktops. |
-| ✨ **Suggestions** | A built-in English dictionary of about 166,000 words. It corrects typos, predicts your next word and learns how you write. |
-| 🅠 **Q Bar** | Suggestions while you type. Emoji, paste, autocorrect on/off, layout switch and media controls the rest of the time. Tap **Q** to switch. |
-| 🎨 **Themes** | Qboard Light and Dark, six community themes, or import your own. The settings screens take on the colours of your theme. |
-| 📱 **Fits your screen** | Keys keep their proportions on tall, narrow and foldable phones. |
-| 🔒 **Private** | No internet permission, no accounts, no tracking. Everything it learns stays on the device. |
+### Every key, and symbols where your thumb expects them
+
+<p align="center">
+  <img src="docs/keys.png" alt="The symbols page, the Fn layer with F-keys and navigation keys, suggestions while typing, and the symbols page in a dark theme" width="860">
+</p>
+
+- **Five rows with real keys.** Numbers, Tab, Ctrl, Alt, Esc and arrows are always there. Combinations such as Ctrl+C or Alt+Tab reach the app as real key presses.
+- **Tap Fn for symbols.** The page is laid out the way most phone keyboards do it: `+ × ÷ = / _ < > [ ]`, then `! @ # $ % ^ & * ( )`. **1/2** opens a second page with `` ` ~ \ | { } € £ ₹ ¥ `` and more.
+- **Hold Fn for the Fn layer.** F1 to F12, Home, End, PgUp, PgDn, Ins, Del. Hold Fn and press a key to use it once.
+- **Second functions in colour.** The small character in a key's corner is what a long press types. It is drawn in your theme's accent, and you can pick another colour under *Look and layout → Second-function colour*.
+- **The action key stands out.** Enter, Done, Send or Search is filled with the accent colour.
+
+### Emoji
+
+<p align="center">
+  <img src="docs/emoji.png" alt="The emoji panel in a light theme, emoji search for the word piz showing a pizza, the long-press popup with the favourite star, and the panel in a pink theme" width="860">
+</p>
+
+- **The whole key area becomes the panel.** Tap the emoji button in the Q Bar. Every emoji your phone can draw is there, about 1,900, in nine categories.
+- **Yours first.** The panel opens on the emoji you use most, and reorders as you go.
+- **Favourites.** Touch and hold an emoji and tap the star.
+- **Search by word.** Tap the search field and type: *pizza*, *heart*, *laugh*.
+- **Skin tones.** Touch and hold a hand or a person to choose. Your choice is remembered.
+
+### The Q Bar and the live Q
+
+<p align="center">
+  <img src="docs/live-q.png" alt="The Q expanded into a capsule showing the time, date, battery and words typed today; naming the app; announcing charging, Caps Lock and autocorrect" width="860">
+</p>
+
+- **Suggestions while you type.** The rest of the time the bar holds emoji, autocorrect on/off, paste, layout switch, settings and media controls. Tap **Q** to switch.
+- **The Q is alive.** It ripples with each key and a ring around it follows your typing speed.
+- **It tells you things, briefly.** The app you have just arrived in, charging and low battery, Caps Lock, autocorrect, and when a field is private.
+- **Hold the Q** for the time, date, battery and how many words you have typed today.
+- It never covers your suggestions, and what it shows comes from the phone, not the internet.
+
+### Suggestions that learn, on your phone
+
+<p align="center">
+  <img src="docs/demo-typing.gif" alt="Typing with Qboard: autocorrect, next-word suggestions, adding a word and removing a suggestion" width="330">
+</p>
+
+A built-in English dictionary of about 166,000 words corrects typos, predicts your next word and learns how you write. (The recording is from an earlier version; the keys look as in the pictures above.)
+
+### Languages
+
+Qboard carries the layouts of Hacker's Keyboard: **58 layouts for more than 40 languages**. Switch on the ones you type in under *Input languages*, then slide your finger along the space bar to change between them.
+
+<details>
+<summary>Show all layouts</summary>
+
+Arabic · Armenian · Bulgarian (phonetic and standard) · Catalan · Chinese (simplified and traditional, Latin keys) · Croatian · Czech (QWERTZ and QWERTY) · Danish · Dutch · English (US, UK, Dvorak, Carpalx) · Finnish · French (France and Canada) · Georgian · German (QWERTZ and Neo2) · Greek · Hebrew · Hungarian (QWERTZ and QWERTY) · Indonesian · Italian · Japanese (Latin keys) · Korean (Latin keys) · Lao · Latvian · Lithuanian · Norwegian · Persian · Polish · Portuguese (Brazil and Portugal) · Romanian · Romansh · Russian (standard and phonetic) · Serbian · Sinhala · Slovak (QWERTZ and QWERTY) · Slovenian · Spanish (Spain, Latin America, US) · Swedish · Tagalog · Tamil · Thai · Turkish · Ukrainian · Vietnamese
+
+</details>
+
+The built-in suggestion dictionary is English. Other languages type with their layout and learn the words you add.
 
 ## Three things worth knowing
 
@@ -67,13 +121,28 @@ Two quick spaces end a sentence with a full stop. Backspace straight after gives
 
 ## Themes
 
-Open **Qboard → Themes** for a gallery with live previews. Tap one and the keyboard and settings change together.
+<p align="center">
+  <img src="docs/demo-themes.gif" alt="Browsing Qboard themes and switching to the dark theme" width="262">
+  &nbsp;&nbsp;
+  <img src="docs/screens.png" alt="Qboard home screen, theme gallery and settings in light and dark" width="560">
+</p>
+
+Open **Qboard → Themes** for a gallery with live previews. Tap one and the keyboard, the emoji panel and the settings screens change together. Second-function labels adjust themselves so they stay readable on any key colour.
 
 Want your own? A theme is one small JSON file. Start from any file in [themes/](themes/), read the [theme format](themes/README.md), and import it with **Import theme file**. Pull requests with new themes are welcome.
 
 ## Privacy
 
-Qboard does not request the internet permission, so it cannot send anything anywhere. The dictionary ships inside the app. Words you add, word pairs it learns and your settings are stored on your phone only. Contact names are used for suggestions only if you switch that on. Nothing is learned in password fields or incognito tabs.
+Privacy is the point of Qboard, not a setting.
+
+- **No internet permission.** Android does not let Qboard open a network connection, so it cannot send anything anywhere. You can check this in your phone's app info.
+- **Nothing is recorded.** There are no accounts, no analytics and no crash reporting.
+- **Everything it learns stays on the phone.** Words you add, word pairs, favourite and recent emoji, and settings are stored on the device only.
+- **The word count is only a number.** "Words today" on the Q keeps a daily total, never the words, and skips password fields.
+- **Private fields stay private.** Nothing is learned in password fields or incognito tabs, and the Q says so.
+- **Contacts are opt-in.** Contact names are used for suggestions only if you switch that on.
+- **App names are looked up on the phone.** To name the app you are typing in, Qboard asks Android which apps have a launcher icon. That list is not stored.
+- **Open source.** Every line is in this repository under the Apache 2.0 licence. Build it yourself if you prefer.
 
 ---
 
@@ -102,11 +171,13 @@ Source lives in `app/src/main/java/org/pocketworkstation/pckeyboard/`. The packa
 | Suggestion ranking and next-word prediction | `Suggest.java`, `BinaryDictionary.java`, `UserBigramDictionary.java`, `AutoDictionary.java` |
 | Words the user added or removed | `QWords.java`, `UserDictionary.java` |
 | Suggestion bar and its add/remove prompts | `CandidateView.java` |
-| Q Bar (tools, emoji, media controls) | `QBarView.java` |
+| Q Bar (tools, live island, media controls) | `QBarView.java` |
+| Emoji panel, data and favourites | `EmojiPanelView.java`, `EmojiData.java`, `EmojiStore.java` |
 | Themes: engine, key drawing, gallery | `QTheme.java`, `ThemeManager.java`, `QKeyDrawable.java`, `ThemeGalleryActivity.java` |
 | Settings design system: colours, switch, slider, bottom sheet, page scaffold | `QUi.java`, `QSwitch.java`, `QSlider.java`, `QSheet.java`, `QActivity.java` |
 | Settings pages | `LatinIMESettings.java`, `InputLanguageSelection.java` |
 | Key layouts | `app/src/main/res/xml/kbd_*.xml` |
+| Emoji data build tool | `tools/emoji/build_emoji.py` |
 | Dictionary source and build tools | [dictionaries/](dictionaries/README.md), `tools/dictionary/` |
 
 A new settings screen extends `QActivity` and builds its rows with `section()`, `toggle()`, `slider()`, `choice()` and `link()`. Colours come from `QUi`, which derives them from the active keyboard theme, so new screens match every theme without extra work.
@@ -129,6 +200,6 @@ Qboard is a community-maintained continuation of [Hacker's Keyboard](https://git
 
 Qboard is a modified version of [Hacker's Keyboard](https://github.com/klausw/hackerskeyboard) by Klaus Weidner, which builds on the Android Open Source Project keyboard. See [Standing on Hacker's Keyboard](#standing-on-hackers-keyboard) above.
 
-The source code is licensed under the [Apache License 2.0](LICENSE); see [NOTICE](NOTICE). Dictionary data is CC BY-SA 4.0; see [dictionaries/README.md](dictionaries/README.md). The bundled Gugi font is under the SIL Open Font License 1.1 ([Gugi-OFL.txt](app/src/main/assets/fonts/Gugi-OFL.txt)).
+The source code is licensed under the [Apache License 2.0](LICENSE); see [NOTICE](NOTICE). Dictionary data is CC BY-SA 4.0; see [dictionaries/README.md](dictionaries/README.md). Emoji names and search words come from Unicode data files under the Unicode License v3. The bundled Gugi font is under the SIL Open Font License 1.1 ([Gugi-OFL.txt](app/src/main/assets/fonts/Gugi-OFL.txt)).
 
 The **QYN** and **Qboard** names and the **Q** logo and app icon are trademarks of their owner and are not licensed under Apache 2.0. You are welcome to fork and redistribute the code, but forks must use a different name and icon so users can tell them apart from official Qboard releases.

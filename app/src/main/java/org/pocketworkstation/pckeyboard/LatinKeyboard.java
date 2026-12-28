@@ -63,6 +63,9 @@ public class LatinKeyboard extends Keyboard {
     private Key mShiftKey;
     private Key mEnterKey;
     private Key mF1Key;
+    private Key mFnKey;
+    /** Set by the keyboard switcher for themes that draw a bare space bar. */
+    static boolean sCleanSpaceBar;
     // False when the user picked "Show settings key: Always hide".
     private boolean mHasSettingsKey;
     private final Drawable mHintIcon;
@@ -84,6 +87,7 @@ public class LatinKeyboard extends Keyboard {
     private final boolean mIsAlphaFullKeyboard;
     private final boolean mIsAlphaCompactKeyboard;
     private final boolean mIsFnFullKeyboard;
+    private final boolean mIsSymPage;
     private CharSequence m123Label;
     private boolean mCurrentlyInSpace;
     private SlidingLocaleDrawable mSlidingLocaleIcon;
@@ -132,6 +136,15 @@ public class LatinKeyboard extends Keyboard {
         mShiftLockPreviewIcon = res.getDrawable(R.drawable.sym_keyboard_feedback_shift_locked);
         setDefaultBounds(mShiftLockPreviewIcon);
         mSpaceIcon = res.getDrawable(R.drawable.sym_keyboard_space);
+        if (sCleanSpaceBar) {
+            // Qboard themes leave the space bar bare: same size, nothing drawn.
+            android.graphics.drawable.ShapeDrawable blank = new android.graphics.drawable.ShapeDrawable();
+            blank.setIntrinsicWidth(mSpaceIcon.getIntrinsicWidth());
+            blank.setIntrinsicHeight(mSpaceIcon.getIntrinsicHeight());
+            blank.getPaint().setColor(0);
+            mSpaceIcon = blank;
+            if (mSpaceKey != null) mSpaceKey.icon = blank;
+        }
         mSpaceAutoCompletionIndicator = res.getDrawable(R.drawable.sym_keyboard_space_led);
         mSpacePreviewIcon = res.getDrawable(R.drawable.sym_keyboard_feedback_space);
         mMicIcon = res.getDrawable(R.drawable.sym_keyboard_mic);
@@ -153,9 +166,18 @@ public class LatinKeyboard extends Keyboard {
                 || mode == KeyboardSwitcher.KEYBOARDMODE_URL_WITH_SETTINGS_KEY
                 || mode == KeyboardSwitcher.KEYBOARDMODE_EMAIL_WITH_SETTINGS_KEY
                 || mode == KeyboardSwitcher.KEYBOARDMODE_IM_WITH_SETTINGS_KEY
-                || mode == KeyboardSwitcher.KEYBOARDMODE_WEB_WITH_SETTINGS_KEY;
+                || mode == KeyboardSwitcher.KEYBOARDMODE_WEB_WITH_SETTINGS_KEY
+                || mode == KeyboardSwitcher.KEYBOARDMODE_SYMBOLS_WITH_SETTINGS_KEY;
         mIsAlphaCompactKeyboard = xmlLayoutResId == R.xml.kbd_compact;
         mIsFnFullKeyboard = xmlLayoutResId == R.xml.kbd_full_fn || xmlLayoutResId == R.xml.kbd_compact_fn;
+        mIsSymPage = KeyboardSwitcher.isSymPageLayout(xmlLayoutResId);
+        if (mFnKey != null && LatinIME.sKeyboardSettings.fnTapSymbols) {
+            // Tap opens symbols, or returns to letters from any other layer; hold opens Fn.
+            final boolean onLetters = mIsAlphaFullKeyboard || mIsAlphaCompactKeyboard;
+            mFnKey.label = res.getText(onLetters ? R.string.label_symbol_page_key
+                    : R.string.label_alpha_key);
+            if (onLetters) mFnKey.subLabel = "Fn";
+        }
         // The index of space key is available only after Keyboard constructor has finished.
         mSpaceKeyIndexArray = new int[] { indexOf(LatinIME.ASCII_SPACE) };
         // TODO remove this initialization after cleanup
@@ -173,6 +195,9 @@ public class LatinKeyboard extends Keyboard {
             break;
         case LatinKeyboardView.KEYCODE_F1:
             mF1Key = key;
+            break;
+        case LatinKeyboardView.KEYCODE_FN:
+            mFnKey = key;
             break;
         case LatinIME.ASCII_SPACE:
             mSpaceKey = key;
@@ -332,7 +357,7 @@ public class LatinKeyboard extends Keyboard {
                     setNonMicF1Key(mF1Key, ",", R.xml.popup_comma);
                 }
             }
-        } else if (mIsAlphaFullKeyboard) {
+        } else if (mIsAlphaFullKeyboard || mIsSymPage) { // same bottom row
         	if (mVoiceEnabled && mHasVoiceButton) {
         		setMicF1Key(mF1Key);
         	} else if (mHasSettingsKey) {
@@ -431,7 +456,7 @@ public class LatinKeyboard extends Keyboard {
                 mSpaceKey.icon = new BitmapDrawable(mRes,
                         drawSpaceBar(OPACITY_FULLY_OPAQUE, isAutoCompletion));
             } else {
-                mSpaceKey.icon = mRes.getDrawable(R.drawable.sym_keyboard_space);
+                mSpaceKey.icon = mSpaceIcon;
             }
         }
     }

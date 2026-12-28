@@ -26,6 +26,9 @@
     <string name="suggested_punctuations_default">!?,\u0022\u0027:;()-/@_</string>
     <string name="suggested_punctuations">!?,\u0022\u0027:;()-/@_</string>
 
+    <!-- Label of the Fn key when tapping it opens the symbols pages -->
+    <string name="label_symbol_page_key" translatable="false">!#1</string>
+
     <!-- Option values to show/hide the settings key in onscreen keyboard -->
     <!-- Automatically decide to show or hide the settings key -->
     <string name="settings_key_mode_auto" translatable="false">0</string>

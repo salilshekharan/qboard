@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Qboard: symbols page 2 of 2 for the full layout, opened by tapping the Fn key.
+  The extension and bottom rows must match kbd_full.xml, so that the Fn key
+  stays under the finger when the page changes. Licensed under the Apache
+  License, Version 2.0; see LICENSE and NOTICE.
+-->
+<Keyboard
+    xmlns:android="http://schemas.android.com/apk/res-auto"
+    android:keyWidth="7.1428571485%p"
+    android:horizontalGap="0px"
+    android:verticalGap="@dimen/key_bottom_gap"
+    android:layoutRows="5"
+    android:layoutColumns="14"
+>
+    <Row android:rowEdgeFlags="top" android:extension="true">
+        <Key android:keyLabel="F1" android:codes="@integer/key_fkey_f1" android:isModifier="true" android:keyEdgeFlags="left"/>
+        <Key android:keyLabel="F2" android:codes="@integer/key_fkey_f2" android:isModifier="true" />
+        <Key android:keyLabel="F3" android:codes="@integer/key_fkey_f3" android:isModifier="true" />
+        <Key android:keyLabel="F4" android:codes="@integer/key_fkey_f4" android:isModifier="true" />
+        <Key android:keyLabel="F5" android:codes="@integer/key_fkey_f5" android:isModifier="true" />
+        <Key android:keyLabel="F6" android:codes="@integer/key_fkey_f6" android:isModifier="true" />
+        <Key android:keyLabel="F7" android:codes="@integer/key_fkey_f7" android:isModifier="true" />
+        <Key android:keyLabel="F8" android:codes="@integer/key_fkey_f8" android:isModifier="true" />
+        <Key android:keyLabel="F9" android:codes="@integer/key_fkey_f9" android:isModifier="true" />
+        <Key android:keyLabel="F10" android:codes="@integer/key_fkey_f10" android:isModifier="true" />
+        <Key android:keyLabel="F11" android:codes="@integer/key_fkey_f11" android:isModifier="true" />
+        <Key android:keyLabel="F12" android:codes="@integer/key_fkey_f12" android:isModifier="true" />
+	<Key
+            android:codes="@integer/key_home"
+            android:isModifier="true"            
+            android:keyLabel="Home" />
+	<Key
+            android:codes="@integer/key_end"
+            android:isModifier="true"            
+            android:keyLabel="End"
+            android:keyEdgeFlags="right" />
+    </Row>
+    <Row
+        android:rowEdgeFlags="top"
+    >
+        <Key
+            android:keyLabel="1"
+            android:keyWidth="10%p"
+            android:popupKeyboard="@xml/kbd_popup_template"
+            android:popupCharacters="¹½⅓¼"
+            android:keyEdgeFlags="left" />
+        <Key
+            android:keyLabel="2"
+            android:keyWidth="10%p"
+            android:popupKeyboard="@xml/kbd_popup_template"
+            android:popupCharacters="²⅔" />
+        <Key
+            android:keyLabel="3"
+            android:keyWidth="10%p"
+            android:popupKeyboard="@xml/kbd_popup_template"
+            android:popupCharacters="³¾" />
+        <Key
+            android:keyLabel="4"
+            android:keyWidth="10%p"
+            android:popupKeyboard="@xml/kbd_popup_template"
+            android:popupCharacters="⁴" />
+        <Key
+            android:keyLabel="5"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="6"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="7"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="8"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="9"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="0"
+            android:keyWidth="10%p"
+            android:popupKeyboard="@xml/kbd_popup_template"
+            android:popupCharacters="ⁿ∅"
+            android:keyEdgeFlags="right" />
+    </Row>
+    <Row>
+        <Key
+            android:keyLabel="`"
+            android:keyWidth="10%p"
+            android:keyEdgeFlags="left" />
+        <Key
+            android:keyLabel="~"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="\\"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="|"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="{"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="}"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="€"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="£"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="₹"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="¥"
+            android:keyWidth="10%p"
+            android:keyEdgeFlags="right" />
+    </Row>
+    <Row>
+        <Key
+            android:keyLabel="°"
+            android:keyWidth="10%p"
+            android:keyEdgeFlags="left" />
+        <Key
+            android:keyLabel="•"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="·"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="…"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="–"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="—"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="±"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="≠"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="≈"
+            android:keyWidth="10%p" />
+        <Key
+            android:keyLabel="√"
+            android:keyWidth="10%p"
+            android:keyEdgeFlags="right" />
+    </Row>
+    <Row>
+        <Key
+            android:codes="@integer/key_sym_page"
+            android:keyLabel="2/2"
+            android:keyWidth="12%p"
+            android:isModifier="true"
+            android:keyEdgeFlags="left" />
+        <Key
+            android:keyLabel="¡"
+            android:keyWidth="8.5%p" />
+        <Key
+            android:keyLabel="¿"
+            android:keyWidth="8.5%p" />
+        <Key
+            android:keyLabel="©"
+            android:keyWidth="8.5%p" />
+        <Key
+            android:keyLabel="®"
+            android:keyWidth="8.5%p" />
+        <Key
+            android:keyLabel="™"
+            android:keyWidth="8.5%p" />
+        <Key
+            android:keyLabel="§"
+            android:keyWidth="8.5%p" />
+        <Key
+            android:keyLabel="«"
+            android:keyWidth="8.5%p" />
+        <Key
+            android:keyLabel="»"
+            android:keyWidth="8.5%p" />
+        <Key
+            android:codes="@integer/key_return"
+            android:keyIcon="@drawable/sym_keyboard_return"
+            android:iconPreview="@drawable/sym_keyboard_feedback_return"
+            android:keyWidth="10%p"
+            android:isModifier="true" />
+        <Key
+            android:codes="@integer/key_delete"
+            android:keyIcon="@drawable/sym_keyboard_delete"
+            android:iconPreview="@drawable/sym_keyboard_feedback_delete"
+            android:keyWidth="10%p"
+            android:isModifier="true"
+            android:isRepeatable="true"
+            android:keyEdgeFlags="right" />
+    </Row>
+    <Row
+        android:rowEdgeFlags="bottom"
+    >
+        <Key
+            android:keyLabel="Esc"
+            android:codes="@integer/key_escape"
+            android:keyWidth="10.7142855%p"
+            android:keyEdgeFlags="left"
+            android:isModifier="true" />
+        <Key
+            android:codes="@integer/key_f1"
+            android:isModifier="true" />
+        <Key
+            android:codes="@integer/key_alt_left"
+            android:keyLabel="Alt"
+            android:isSticky="true"
+            android:isModifier="true" />
+        <Key
+            android:codes="@integer/key_meta_left"
+            android:keyLabel="&#x2756;"
+            android:isSticky="true"
+            android:isModifier="true" />
+        <Key
+            android:codes="@integer/key_space"
+            android:shiftLabel="@string/key_space_shift"
+            android:keyIcon="@drawable/sym_keyboard_space"
+            android:iconPreview="@drawable/sym_keyboard_feedback_space"
+            android:keyWidth="32.1428571372%p"
+            android:isModifier="true" />
+        <Key
+            android:codes="@integer/key_fn"
+            android:keyLabel="Fn"
+            android:isModifier="true" />
+        <Key
+            android:codes="@integer/key_dpad_center"
+            android:isModifier="true"
+            android:isCursor="true"
+            android:keyLabel="&#x25cb;" />
+        <Key
+            android:codes="@integer/key_dpad_left"
+            android:isModifier="true"
+            android:isRepeatable="true"
+            android:isCursor="true"
+            android:keyLabel="&#x25c1;" />
+        <Key
+            android:codes="@integer/key_dpad_down"
+            android:isModifier="true"
+            android:isRepeatable="true"
+            android:isCursor="true"
+            android:keyLabel="&#x25bd;" />
+        <Key
+            android:codes="@integer/key_dpad_right"
+            android:isModifier="true"
+            android:keyLabel="&#x25b7;"
+            android:isRepeatable="true"
+            android:isCursor="true"
+            android:keyEdgeFlags="right" />
+    </Row>
+</Keyboard>

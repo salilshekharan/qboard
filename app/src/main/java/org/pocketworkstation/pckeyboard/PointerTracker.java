@@ -201,6 +201,19 @@ public class PointerTracker {
         mKeyboardLayoutHasBeenChanged = true;
     }
 
+    /**
+     * Re-reads the key under a finger that is still down after a long press
+     * changed the layout. Key indexes differ between layouts, so a stale one
+     * would look like the finger had slid to another key.
+     */
+    /* package */ void resyncAfterLayoutChange() {
+        mKeyboardLayoutHasBeenChanged = false;
+        mPreviousKey = NOT_A_KEY;
+        final int x = mKeyState.getLastX();
+        final int y = mKeyState.getLastY();
+        showKeyPreviewAndUpdateKey(mKeyState.onMoveToNewKey(mKeyState.onMoveKey(x, y), x, y));
+    }
+
     public boolean isInSlidingKeyInput() {
         return mIsInSlidingKeyInput;
     }

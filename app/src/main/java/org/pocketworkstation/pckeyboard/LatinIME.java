@@ -88,7 +88,8 @@ public class LatinIME extends InputMethodService implements
         ComposeSequencing,
         LatinKeyboardBaseView.OnKeyboardActionListener,
         SharedPreferences.OnSharedPreferenceChangeListener,
-        QBarView.Host {
+        QBarView.Host,
+        EmojiPanelView.Host {
     private static final String TAG = "PCKeyboardIME";
     private static final String NOTIFICATION_CHANNEL_ID = "PCKeyboard";
     private static final int NOTIFICATION_ONGOING_ID = 1001;
@@ -275,6 +276,10 @@ public class LatinIME extends InputMethodService implements
     private ModifierKeyState mShiftKeyState = new ModifierKeyState();
     // QYN: set when Shift is long-pressed (settings bubble), cleared on Shift press/release.
     private boolean mShiftLongPressed;
+    // Qboard: Fn was held long enough to open the Fn layer.
+    private boolean mFnLongPressed;
+    // Qboard: shift state of the letters, restored when leaving the symbols pages.
+    private int mFnSavedShiftState = Keyboard.SHIFT_OFF;
     private ModifierKeyState mSymbolKeyState = new ModifierKeyState();
     private ModifierKeyState mCtrlKeyState = new ModifierKeyState();
     private ModifierKeyState mAltKeyState = new ModifierKeyState();
@@ -460,6 +465,11 @@ public class LatinIME extends InputMethodService implements
         IntentFilter filter = new IntentFilter(
                 AudioManager.RINGER_MODE_CHANGED_ACTION);
         ContextCompat.registerReceiver(this, mReceiver, filter, ContextCompat.RECEIVER_EXPORTED);
+        IntentFilter power = new IntentFilter(Intent.ACTION_POWER_CONNECTED);
+        power.addAction(Intent.ACTION_POWER_DISCONNECTED);
+        power.addAction(Intent.ACTION_BATTERY_LOW);
+        ContextCompat.registerReceiver(this, mPowerReceiver, power, ContextCompat.RECEIVER_NOT_EXPORTED);
+        EmojiData.preload(this);
         prefs.registerOnSharedPreferenceChangeListener(this);
         setNotification(mKeyboardNotification);
     }
@@ -680,6 +690,7 @@ public class LatinIME extends InputMethodService implements
             mContactsDictionary = null;
         }
         unregisterReceiver(mReceiver);
+        unregisterReceiver(mPowerReceiver);
         unregisterReceiver(mPluginManager);
         if (mNotificationReceiver != null) {
         	unregisterReceiver(mNotificationReceiver);
@@ -991,6 +1002,7 @@ public class LatinIME extends InputMethodService implements
         // Fields that ask keyboards not to learn (incognito tabs, private chats).
         mNoLearning = (attribute.imeOptions & 0x1000000 /* IME_FLAG_NO_PERSONALIZED_LEARNING */) != 0;
         refreshQBar(attribute);
+        announceField(attribute, restarting);
         if (!isPredictionOn()) {
             // Suggestions are off here (passwords, some URL fields): make sure
             // words from the previous field can't be tapped into this one.
@@ -1066,6 +1078,8 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
+        closeEmojiPanel();   // the next field starts with the keys
+        saveStats();
         // Remove penging messages related to update suggestions
         mHandler.removeMessages(MSG_UPDATE_SUGGESTIONS);
         mHandler.removeMessages(MSG_UPDATE_OLD_SUGGESTIONS);
@@ -1335,6 +1349,11 @@ public class LatinIME extends InputMethodService implements
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         switch (keyCode) {
         case KeyEvent.KEYCODE_BACK:
+            if (event.getRepeatCount() == 0 && mEmojiOpen && mEmojiPanel != null) {
+                // Back leaves emoji search, then the panel, then hides the keyboard.
+                if (!mEmojiPanel.handleBack()) closeEmojiPanel();
+                return true;
+            }
             if (event.getRepeatCount() == 0
                     && mKeyboardSwitcher.getInputView() != null) {
                 if (mKeyboardSwitcher.getInputView().handleBack()) {
@@ -2177,6 +2196,7 @@ public class LatinIME extends InputMethodService implements
     // Implementation of KeyboardViewListener
 
     public void onKey(int primaryCode, int[] keyCodes, int x, int y) {
+        noteKey(primaryCode);
         long when = SystemClock.uptimeMillis();
         if (primaryCode != Keyboard.KEYCODE_DELETE
                 || when > mLastKeyTime + QUICK_PRESS) {
@@ -2226,8 +2246,18 @@ public class LatinIME extends InputMethodService implements
                 setModMeta(!mModMeta);
             break;
         case LatinKeyboardView.KEYCODE_FN:
-            if (!distinctMultiTouch)
-                setModFn(!mModFn);
+            if (!distinctMultiTouch) {
+                // Without multi-touch this arrives on release, after any long press.
+                if (!mFnLongPressed) onFnTapped();
+                mFnLongPressed = false;
+            }
+            break;
+        case LatinKeyboardView.KEYCODE_FN_LONGPRESS:
+            onFnHeld();
+            break;
+        case LatinKeyboardView.KEYCODE_SYM_PAGE:
+            mKeyboardSwitcher.showNextSymPage();
+            updateModIndicators();
             break;
         case Keyboard.KEYCODE_CANCEL:
             if (!isShowingOptionDialog()) {
@@ -2461,9 +2491,43 @@ public class LatinIME extends InputMethodService implements
         //Log.i("LatinIME", "setModFn " + mModFn + "->" + val + ", chording=" + mFnKeyState.isChording());
         mModFn = val;
         mKeyboardSwitcher.setFn(val);
+        updateModIndicators();
+    }
+
+    private void updateModIndicators() {
         mKeyboardSwitcher.setCtrlIndicator(mModCtrl);
         mKeyboardSwitcher.setAltIndicator(mModAlt);
         mKeyboardSwitcher.setMetaIndicator(mModMeta);
+    }
+
+    /** Fn tapped: letters go to symbols (or the Fn layer, by setting), anything else to letters. */
+    private void onFnTapped() {
+        if (mKeyboardSwitcher.isSymPage()) {
+            closeFnLayers();
+        } else if (mModFn || !sKeyboardSettings.fnTapSymbols) {
+            setModFn(!mModFn);
+        } else {
+            mFnSavedShiftState = getShiftState();
+            mKeyboardSwitcher.showNextSymPage();
+            updateModIndicators();
+        }
+    }
+
+    /** Fn held: the press already switched layers like a tap; go to the Fn layer instead. */
+    private void onFnHeld() {
+        final int shiftState = mKeyboardSwitcher.isSymPage() ? mFnSavedShiftState : getShiftState();
+        mFnLongPressed = true;
+        vibrate();
+        setModFn(true);
+        mKeyboardSwitcher.setShiftState(shiftState);
+    }
+
+    /** Returns to letters from the Fn layer or the symbols pages. */
+    private void closeFnLayers() {
+        final boolean wasSymPage = mKeyboardSwitcher.isSymPage();
+        setModFn(false);
+        if (wasSymPage) mKeyboardSwitcher.setShiftState(mFnSavedShiftState);
+        updateShiftKeyState(getCurrentInputEditorInfo());
     }
 
     private void startMultitouchShift() {
@@ -2537,6 +2601,7 @@ public class LatinIME extends InputMethodService implements
         } else {
             switcher.toggleShift();
         }
+        noteCapsLock();
     }
 
     private void abortCorrection(boolean force) {
@@ -2780,7 +2845,8 @@ public class LatinIME extends InputMethodService implements
                     typedWordValid, haveMinimalSuggestion);
         }
         // QYN: Q Bar shows the toolbar whenever there is nothing useful to suggest.
-        if (mQBar != null && mQBar.isQBarEnabled()) {
+        // (With the emoji panel open the bar is its search field and stays so.)
+        if (mQBar != null && mQBar.isQBarEnabled() && !mEmojiOpen) {
             boolean nothing = suggestions == null || suggestions.isEmpty()
                     || suggestions == mSuggestPuncList;
             if (nothing) {
@@ -3017,7 +3083,7 @@ public class LatinIME extends InputMethodService implements
             mCandidateView.showAddToDictionaryHint(suggestion);
             // The offer lives in the suggestion bar: bring it forward if the
             // Q Bar had switched to its tools.
-            if (mQBar != null && mQBar.isQBarEnabled()) mQBar.showSuggestions();
+            if (mQBar != null && mQBar.isQBarEnabled() && !mEmojiOpen) mQBar.showSuggestions();
         }
         if (ic != null) {
             ic.endBatchEdit();
@@ -3038,6 +3104,7 @@ public class LatinIME extends InputMethodService implements
      *            whether this is due to a correction of an existing word.
      */
     private void pickSuggestion(CharSequence suggestion, boolean correcting) {
+        if (!mPasswordText) countWord();
         LatinKeyboardView inputView = mKeyboardSwitcher.getInputView();
         int shiftState = getShiftState();
         if (shiftState == Keyboard.SHIFT_LOCKED || shiftState == Keyboard.SHIFT_CAPS_LOCKED) {
@@ -3147,41 +3214,360 @@ public class LatinIME extends InputMethodService implements
 
     private static final int MAX_PREDICTIONS = 5;
 
+    // ---- Qboard: emoji panel ---------------------------------------------------
+
+    private EmojiPanelView mEmojiPanel;
+    private EmojiStore mEmojiStore;
+    private boolean mEmojiOpen;
+    private int mBarBg = 0xFFD1D3D9, mBarFg = 0xFF000000, mBarAccent = QUi.BRAND_BLUE;
+
+    /** The theme the panel draws with; classic themes get one made from the bar's colours. */
+    private QTheme panelTheme() {
+        String layout = PreferenceManager.getDefaultSharedPreferences(this)
+                .getString(KeyboardSwitcher.PREF_KEYBOARD_LAYOUT, "0");
+        if ("8".equals(layout) || "9".equals(layout)
+                || Integer.toString(ThemeManager.CUSTOM_LAYOUT_ID).equals(layout)) {
+            return QUi.activeTheme(this);
+        }
+        QTheme t = new QTheme();
+        t.id = "classic";
+        t.name = "";
+        t.background = mBarBg;
+        t.keyText = mBarFg;
+        t.key = QUi.mix(mBarBg, mBarFg, 0.16f) | 0xFF000000;
+        t.keyPressed = QUi.mix(mBarBg, mBarFg, 0.30f) | 0xFF000000;
+        t.functionKey = QUi.mix(mBarBg, mBarFg, 0.08f) | 0xFF000000;
+        t.functionKeyPressed = t.key;
+        t.keyHint = (mBarFg & 0x00FFFFFF) | 0xA6000000;
+        t.accent = mBarAccent;
+        t.keyShadow = 0x55000000;
+        t.popup = QUi.mix(mBarBg, mBarFg, 0.20f) | 0xFF000000;
+        return t;
+    }
+
+    private static void detach(View v) {
+        ViewParent p = v.getParent();
+        if (p instanceof ViewGroup) ((ViewGroup) p).removeView(v);
+    }
+
+    /** Swap the keys for the emoji panel; the Q Bar becomes its search field. */
+    private void openEmojiPanel() {
+        LatinKeyboardView kv = mKeyboardSwitcher.getInputView();
+        if (kv == null || mQBar == null || mEmojiOpen) return;
+        commitTyped(getCurrentInputConnection(), true);
+        if (mEmojiStore == null) mEmojiStore = new EmojiStore(this);
+        if (mEmojiPanel == null) {
+            mEmojiPanel = new EmojiPanelView(this, mEmojiStore);
+            mEmojiPanel.setHost(this);
+        }
+        mEmojiPanel.setTheme(panelTheme(), kv.getKeyTypeface());
+        mEmojiPanel.setPanelHeight(kv.getHeight() > 0 ? kv.getHeight() : kv.getMeasuredHeight());
+        mEmojiPanel.setPadding(0, 0, 0, kv.getPaddingBottom());
+        mEmojiPanel.open();
+        detach(mEmojiPanel);
+        mEmojiOpen = true;
+        setInputView(mEmojiPanel);
+        mQBar.showEmojiSearch(false, "");
+        mEmojiPanel.setAlpha(0f);
+        mEmojiPanel.setTranslationY(14 * getResources().getDisplayMetrics().density);
+        mEmojiPanel.animate().alpha(1f).translationY(0f).setDuration(190).setInterpolator(QUi.DECEL).start();
+    }
+
+    private void closeEmojiPanel() {
+        if (!mEmojiOpen) return;
+        LatinKeyboardView kv = mKeyboardSwitcher.getInputView();
+        if (kv == null) {
+            mEmojiOpen = false;
+            return;
+        }
+        detach(kv);
+        setInputView(kv);   // see setInputView below: this also gives the bar back
+        updateShiftKeyState(getCurrentInputEditorInfo());
+        postUpdateSuggestions();
+    }
+
+    @Override
+    public void setInputView(View view) {
+        super.setInputView(view);
+        // Whoever puts the keys back (closing the panel, a new theme, a rotation)
+        // ends emoji mode.
+        if (mEmojiOpen && view != mEmojiPanel) {
+            mEmojiOpen = false;
+            if (mQBar != null && mQBar.isShowingEmoji()) mQBar.showToolbar();
+        }
+    }
+
+    @Override
+    public void onEmojiPicked(String emoji) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) ic.commitText(emoji, 1);
+    }
+
+    @Override
+    public void onEmojiBackspace() {
+        sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);
+    }
+
+    @Override
+    public void onEmojiClose() {
+        closeEmojiPanel();
+    }
+
+    @Override
+    public void onEmojiSearchChanged(boolean searching, String query) {
+        if (mQBar != null && mEmojiOpen) mQBar.showEmojiSearch(searching, query);
+    }
+
+    @Override
+    public void onEmojiFeedback() {
+        vibrate();
+        playKeyClick(0);
+    }
+
+    @Override
+    public void onEmojiNote(String emoji, String message) {
+        if (mQBar == null) return;
+        QBarView.Notice n = new QBarView.Notice(message, null);
+        n.emoji = emoji;
+        n.millis = 1800;
+        mQBar.announce(n);
+    }
+
+    // ---- Qboard: what the Q island says ---------------------------------------
+
+    private static final String ICON_COPY = "M19,2h-4.18C14.4,0.84 13.3,0 12,0c-1.3,0 -2.4,0.84 -2.82,2H5c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9,-2 -2,-2zM12,2c0.55,0 1,0.45 1,1s-0.45,1 -1,1 -1,-0.45 -1,-1 0.45,-1 1,-1zM19,20H5V4h2v3h10V4h2v16z";
+    private static final String ICON_CAPS = "M12,8.41L16.59,13 18,11.59l-6,-6 -6,6L7.41,13 12,8.41zM6,18h12v-2H6v2z";
+    private static final String ICON_CLOSE = "M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 17.59,19 19,17.59 13.41,12z";
+    private static final String PREF_STATS_DAY = "stats_day";
+    private static final String PREF_STATS_WORDS = "stats_words";
+
+    private String mAnnouncedPackage;
+    private String mAnnouncedPrivateField;
+    private boolean mCapsLockNoted;
+    private boolean mInWord;
+    private int mStatsDay;
+    private int mWordsToday;
+    private boolean mStatsDirty;
+
+    private final Runnable mAnnounceLater = new Runnable() {
+        public void run() {
+            if (mPendingNotice != null && mQBar != null && isInputViewShown()) mQBar.announce(mPendingNotice);
+            mPendingNotice = null;
+        }
+    };
+    private QBarView.Notice mPendingNotice;
+
+    private void announce(QBarView.Notice n) {
+        if (mQBar != null && mQBar.isQBarEnabled() && isInputViewShown()) mQBar.announce(n);
+    }
+
+    /**
+     * On arriving in another app, or in a field where nothing is learned, the
+     * island names it: the app's icon and name with the kind of field.
+     */
+    private void announceField(EditorInfo attr, boolean restarting) {
+        if (restarting || attr == null || attr.packageName == null) return;
+        if (mQBar == null || !mQBar.isQBarEnabled()) return;
+        final String pkg = attr.packageName;
+        final boolean priv = mPasswordText || mNoLearning;
+        if (priv) {
+            String field = pkg + "/" + attr.fieldId;
+            if (field.equals(mAnnouncedPrivateField)) return;
+            mAnnouncedPrivateField = field;
+        } else {
+            mAnnouncedPrivateField = null;
+            if (pkg.equals(mAnnouncedPackage)) return;
+        }
+        mAnnouncedPackage = pkg;
+        String label = null;
+        android.graphics.Bitmap icon = null;
+        try {
+            android.content.pm.PackageManager pm = getPackageManager();
+            android.content.pm.ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+            label = String.valueOf(pm.getApplicationLabel(ai));
+            icon = toBitmap(pm.getApplicationIcon(ai));
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            // Not visible to us: say nothing about the app.
+        } catch (RuntimeException e) {
+            icon = null;
+        }
+        QBarView.Notice n;
+        if (priv) {
+            n = new QBarView.Notice(mPasswordText ? "Password" : "Private",
+                    "Nothing typed here is learned");
+            n.path = QUi.IC_SHIELD;
+            n.millis = 3000;
+        } else if (label != null) {
+            n = new QBarView.Notice(label, fieldKind(attr));
+            n.bitmap = icon;
+        } else {
+            return;
+        }
+        mPendingNotice = n;
+        mHandler.removeCallbacks(mAnnounceLater);
+        mHandler.postDelayed(mAnnounceLater, 450);
+    }
+
+    private String fieldKind(EditorInfo attr) {
+        int cls = attr.inputType & EditorInfo.TYPE_MASK_CLASS;
+        int variation = attr.inputType & EditorInfo.TYPE_MASK_VARIATION;
+        int action = attr.imeOptions & (EditorInfo.IME_MASK_ACTION | EditorInfo.IME_FLAG_NO_ENTER_ACTION);
+        if (cls == EditorInfo.TYPE_CLASS_PHONE) return "Phone number";
+        if (cls == EditorInfo.TYPE_CLASS_NUMBER) return "Numbers";
+        if (cls == EditorInfo.TYPE_CLASS_TEXT) {
+            if (variation == EditorInfo.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                    || variation == 0xd0 /* web email */) return "Email address";
+            if (variation == EditorInfo.TYPE_TEXT_VARIATION_URI) return "Web address";
+            if (variation == EditorInfo.TYPE_TEXT_VARIATION_EMAIL_SUBJECT) return "Subject";
+            if (variation == EditorInfo.TYPE_TEXT_VARIATION_PERSON_NAME) return "Name";
+            if (variation == EditorInfo.TYPE_TEXT_VARIATION_POSTAL_ADDRESS) return "Address";
+        }
+        if (action == EditorInfo.IME_ACTION_SEARCH) return "Search";
+        if (action == EditorInfo.IME_ACTION_SEND
+                || variation == EditorInfo.TYPE_TEXT_VARIATION_SHORT_MESSAGE) return "Message";
+        return android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date());
+    }
+
+    private android.graphics.Bitmap toBitmap(android.graphics.drawable.Drawable d) {
+        if (d == null) return null;
+        int s = Math.round(28 * getResources().getDisplayMetrics().density);
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(s, s,
+                android.graphics.Bitmap.Config.ARGB_8888);
+        d.setBounds(0, 0, s, s);
+        d.draw(new android.graphics.Canvas(b));
+        return b;
+    }
+
+    /** Battery level 0..1, or -1 if unknown. Sets mBatteryCharging. */
+    private float batteryLevel() {
+        Intent i = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (i == null) return -1f;
+        int level = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+        int scale = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+        mBatteryCharging = i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0;
+        return level < 0 || scale <= 0 ? -1f : level / (float) scale;
+    }
+
+    private boolean mBatteryCharging;
+
+    private final BroadcastReceiver mPowerReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            String action = intent.getAction();
+            float level = batteryLevel();
+            if (level < 0 || action == null) return;
+            String percent = Math.round(level * 100) + "%";
+            QBarView.Notice n;
+            if (Intent.ACTION_POWER_CONNECTED.equals(action)) {
+                n = new QBarView.Notice("Charging", percent);
+                n.charging = true;
+                n.millis = 3400;
+            } else if (Intent.ACTION_POWER_DISCONNECTED.equals(action)) {
+                n = new QBarView.Notice("On battery", percent);
+            } else {
+                n = new QBarView.Notice("Battery low", percent);
+                n.millis = 3400;
+            }
+            n.battery = level;
+            announce(n);
+        }
+    };
+
+    /** Called with every key: the island ripples, and whole words are counted. */
+    private void noteKey(int primaryCode) {
+        if (primaryCode <= 0 && primaryCode != Keyboard.KEYCODE_DELETE) return;
+        if (mQBar != null) mQBar.keyPulse();
+        if (mPasswordText) return;
+        if (Character.isLetterOrDigit(primaryCode)) {
+            mInWord = true;
+        } else if (mInWord && primaryCode != Keyboard.KEYCODE_DELETE && primaryCode != '\'') {
+            countWord();
+        }
+    }
+
+    /** Only the number of words is kept, per day, on this device. */
+    private void countWord() {
+        mInWord = false;
+        loadStats();
+        mWordsToday++;
+        mStatsDirty = true;
+    }
+
+    private void loadStats() {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        int day = c.get(java.util.Calendar.YEAR) * 1000 + c.get(java.util.Calendar.DAY_OF_YEAR);
+        if (day == mStatsDay) return;
+        SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);
+        mWordsToday = sp.getInt(PREF_STATS_DAY, 0) == day ? sp.getInt(PREF_STATS_WORDS, 0) : 0;
+        mStatsDay = day;
+    }
+
+    private void saveStats() {
+        if (!mStatsDirty) return;
+        mStatsDirty = false;
+        PreferenceManager.getDefaultSharedPreferences(this).edit()
+                .putInt(PREF_STATS_DAY, mStatsDay).putInt(PREF_STATS_WORDS, mWordsToday).apply();
+    }
+
+    /** Holding the Q island: the time, date, battery and today's typing at a glance. */
+    @Override
+    public void onQBarLongPress() {
+        if (mQBar == null) return;
+        vibrate();
+        loadStats();
+        java.util.Date now = new java.util.Date();
+        StringBuilder sub = new StringBuilder(
+                new java.text.SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(now));
+        float level = batteryLevel();
+        if (level >= 0) sub.append("  \u00B7  ").append(Math.round(level * 100)).append('%');
+        int wpm = mQBar.typingSpeed();
+        if (wpm > 0) sub.append("  \u00B7  ").append(wpm).append(" wpm");
+        sub.append("  \u00B7  ").append(String.format(Locale.getDefault(), "%,d", mWordsToday))
+                .append(mWordsToday == 1 ? " word today" : " words today");
+        QBarView.Notice n = new QBarView.Notice(
+                android.text.format.DateFormat.getTimeFormat(this).format(now), sub.toString());
+        n.battery = level;
+        n.charging = mBatteryCharging;
+        n.millis = 4500;
+        if (!mEmojiOpen && !mQBar.isShowingToolbar()) mQBar.showToolbar();
+        mQBar.announce(n);
+    }
+
+    private void noteCapsLock() {
+        int s = getShiftState();
+        boolean locked = s == Keyboard.SHIFT_CAPS_LOCKED || s == Keyboard.SHIFT_LOCKED;
+        if (locked == mCapsLockNoted) return;
+        mCapsLockNoted = locked;
+        if (!mKeyboardSwitcher.isAlphabetMode()) return;
+        QBarView.Notice n = new QBarView.Notice(locked ? "Caps Lock on" : "Caps Lock off", null);
+        n.path = locked ? ICON_CAPS : ICON_CLOSE;
+        n.millis = 1500;
+        announce(n);
+    }
+
+    /** What was just copied, shortened to one line; null if it must not be shown. */
+    private String clipPreview() {
+        if (mClipboard == null || mPasswordText) return null;
+        try {
+            android.content.ClipData clip = mClipboard.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return null;
+            android.content.ClipDescription d = clip.getDescription();
+            if (d != null && d.getExtras() != null
+                    && d.getExtras().getBoolean("android.content.extra.IS_SENSITIVE")) {
+                return null;
+            }
+            CharSequence text = clip.getItemAt(0).getText();
+            if (text == null) return null;
+            String t = text.toString().trim().replaceAll("\\s+", " ");
+            if (t.length() == 0) return null;
+            return t.length() > 30 ? t.substring(0, 29) + "\u2026" : t;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     // ---- QYN: Q Bar ----------------------------------------------------------------
 
-    private static final String PREF_RECENT_EMOJI = "qbar_recent_emoji";
-    private static final int MAX_RECENT_EMOJI = 16;
-    private static final String[] POPULAR_EMOJI = {
-        // smileys
-        "\uD83D\uDE02", "\uD83D\uDE0A", "\uD83D\uDE0D", "\uD83E\uDD23", "\uD83D\uDE05",
-        "\uD83D\uDE09", "\uD83D\uDE0E", "\uD83E\uDD14", "\uD83D\uDE22", "\uD83D\uDE2D",
-        "\uD83D\uDE21", "\uD83D\uDE31", "\uD83D\uDE34", "\uD83E\uDD70", "\uD83D\uDE18",
-        "\uD83D\uDE07", "\uD83D\uDE43", "\uD83D\uDE44", "\uD83D\uDE2C", "\uD83E\uDD72",
-        "\uD83E\uDD7A", "\uD83D\uDE33", "\uD83E\uDD2F", "\uD83E\uDD73", "\uD83D\uDE37",
-        "\uD83E\uDD12", "\uD83E\uDD2E", "\uD83D\uDE08", "\uD83D\uDC80", "\uD83D\uDCA9",
-        // gestures & people
-        "\uD83D\uDC4D", "\uD83D\uDC4E", "\uD83D\uDC4C", "\u270C\uFE0F", "\uD83E\uDD1E",
-        "\uD83D\uDC4F", "\uD83D\uDE4C", "\uD83D\uDE4F", "\uD83E\uDD1D", "\uD83D\uDCAA",
-        "\uD83D\uDC4B", "\uD83E\uDD19", "\uD83D\uDC40", "\uD83E\uDD37", "\uD83E\uDD26",
-        // hearts & symbols
-        "\u2764\uFE0F", "\uD83E\uDDE1", "\uD83D\uDC9B", "\uD83D\uDC9A", "\uD83D\uDC99",
-        "\uD83D\uDC9C", "\uD83D\uDDA4", "\uD83D\uDC94", "\uD83D\uDC95", "\uD83D\uDC96",
-        "\uD83D\uDD25", "\u2728", "\u2B50", "\uD83C\uDF1F", "\uD83D\uDCAF",
-        "\u2705", "\u274C", "\u26A0\uFE0F", "\u2753", "\u2757",
-        "\uD83C\uDF89", "\uD83C\uDF8A", "\uD83C\uDF81", "\uD83C\uDF82", "\uD83C\uDF88",
-        // nature & weather
-        "\u2600\uFE0F", "\uD83C\uDF19", "\u2601\uFE0F", "\uD83C\uDF27\uFE0F", "\u26A1",
-        "\u2744\uFE0F", "\uD83C\uDF08", "\uD83C\uDF39", "\uD83C\uDF3B", "\uD83C\uDF34",
-        "\uD83D\uDC36", "\uD83D\uDC31", "\uD83D\uDC3C", "\uD83E\uDD8B", "\uD83D\uDC1D",
-        // food & drink
-        "\u2615", "\uD83C\uDF75", "\uD83C\uDF7A", "\uD83C\uDF77", "\uD83C\uDF55",
-        "\uD83C\uDF54", "\uD83C\uDF5F", "\uD83C\uDF70", "\uD83C\uDF69", "\uD83C\uDF4E",
-        // activity, travel, objects
-        "\u26BD", "\uD83C\uDFCF", "\uD83C\uDFC6", "\uD83C\uDFAE", "\uD83C\uDFB5",
-        "\uD83C\uDFAC", "\uD83D\uDCF7", "\u2708\uFE0F", "\uD83D\uDE97", "\uD83C\uDFE0",
-        "\uD83D\uDCBB", "\uD83D\uDCF1", "\uD83D\uDCA1", "\uD83D\uDCB0", "\uD83D\uDCC5",
-        "\u23F0", "\uD83D\uDCCC", "\uD83D\uDCDD", "\uD83D\uDD12", "\uD83D\uDE80"
-    };
     private static final String[] MEDIA_PACKAGES = {
         "com.spotify.music", "com.google.android.apps.youtube.music", "com.google.android.youtube",
         "com.apple.android.music", "com.amazon.mp3", "com.soundcloud.android",
@@ -3227,6 +3613,9 @@ public class LatinIME extends InputMethodService implements
             String layout = PreferenceManager.getDefaultSharedPreferences(this)
                     .getString(KeyboardSwitcher.PREF_KEYBOARD_LAYOUT, "0");
             if ("8".equals(layout) || "9".equals(layout)) accent = QUi.BRAND_BLUE;
+            mBarBg = bg;
+            mBarFg = fg;
+            mBarAccent = accent;
             mQBar.setColors(bg, fg, accent);
         }
         refreshQBarItems(attr);
@@ -3250,6 +3639,9 @@ public class LatinIME extends InputMethodService implements
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
         boolean music = (am != null && am.isMusicActive()) || inList(pkg, MEDIA_PACKAGES);
         if (music) {
+            if (am != null && am.isMusicActive()) {
+                items.add(new QBarView.Item(QBarView.ITEM_EQUALIZER, 0, "Now playing", true));
+            }
             items.add(new QBarView.Item("media_prev", R.drawable.qyn_ic_skip_previous, "Previous", false));
             items.add(new QBarView.Item("media_play", R.drawable.qyn_ic_play_pause, "Play/pause", false));
             items.add(new QBarView.Item("media_next", R.drawable.qyn_ic_skip_next, "Next", false));
@@ -3285,29 +3677,6 @@ public class LatinIME extends InputMethodService implements
         mQBar.setItems(items);
     }
 
-    private List<String> qbarEmojiList() {
-        ArrayList<String> out = new ArrayList<String>();
-        String recent = PreferenceManager.getDefaultSharedPreferences(this)
-                .getString(PREF_RECENT_EMOJI, "");
-        for (String e : recent.split("\n")) {
-            if (e.length() > 0 && !out.contains(e)) out.add(e);
-        }
-        for (String e : POPULAR_EMOJI) {
-            if (!out.contains(e)) out.add(e);
-        }
-        return out;
-    }
-
-    private void rememberEmoji(String e) {
-        SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);
-        ArrayList<String> list = new ArrayList<String>();
-        list.add(e);
-        for (String r : sp.getString(PREF_RECENT_EMOJI, "").split("\n")) {
-            if (r.length() > 0 && !r.equals(e) && list.size() < MAX_RECENT_EMOJI) list.add(r);
-        }
-        sp.edit().putString(PREF_RECENT_EMOJI, TextUtils.join("\n", list)).apply();
-    }
-
     private void sendMediaKey(int keyCode) {
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
         if (am == null) return;
@@ -3320,13 +3689,12 @@ public class LatinIME extends InputMethodService implements
         InputConnection ic = getCurrentInputConnection();
         if (id.startsWith("text:")) {
             onText(id.substring(5));
-        } else if (id.startsWith("emoji:")) {
-            String e = id.substring(6);
-            commitTyped(ic, true);
-            if (ic != null) ic.commitText(e, 1);
-            rememberEmoji(e);
         } else if (id.equals("emoji")) {
-            if (mQBar != null) mQBar.showEmoji(qbarEmojiList());
+            openEmojiPanel();
+        } else if (id.equals("emoji_search")) {
+            if (mEmojiPanel != null && mEmojiOpen) mEmojiPanel.startSearch();
+        } else if (id.equals("emoji_close")) {
+            closeEmojiPanel();
         } else if (id.equals("autocorrect")) {
             toggleAutocorrect();
         } else if (id.equals("paste")) {
@@ -3369,6 +3737,11 @@ public class LatinIME extends InputMethodService implements
         if (mPredicting) updateSuggestions();   // re-rank the word in progress
         if (mQBar != null && mQBar.isQBarEnabled()) {
             refreshQBarItems();   // the Q Bar icon shows the new state
+            QBarView.Notice n = new QBarView.Notice(
+                    getString(on ? R.string.qyn_autocorrect_on : R.string.qyn_autocorrect_off), null);
+            n.path = on ? QUi.IC_CHECK : ICON_CLOSE;
+            n.millis = 1500;
+            announce(n);
         } else {
             Toast.makeText(this, on ? R.string.qyn_autocorrect_on : R.string.qyn_autocorrect_off,
                     Toast.LENGTH_SHORT).show();
@@ -3482,7 +3855,7 @@ public class LatinIME extends InputMethodService implements
         if (mCandidateView == null) return;
         mOfferRevertsWord = false;
         mCandidateView.showAddToDictionaryHint(word, expires);
-        if (mQBar != null && mQBar.isQBarEnabled()) mQBar.showSuggestions();
+        if (mQBar != null && mQBar.isQBarEnabled() && !mEmojiOpen) mQBar.showSuggestions();
     }
 
     // ---- Qboard: offer to keep a copied word ----------------------------------
@@ -3497,6 +3870,12 @@ public class LatinIME extends InputMethodService implements
         public void onPrimaryClipChanged() {
             mCopiedWord = copiedWord();
             mCopiedAt = SystemClock.uptimeMillis();
+            if (isInputViewShown()) {
+                QBarView.Notice n = new QBarView.Notice("Copied", clipPreview());
+                n.path = ICON_COPY;
+                n.millis = 2200;
+                announce(n);
+            }
             if (mCopiedWord != null && isInputViewShown()) offerCopiedWord();
         }
     };
@@ -3968,7 +4347,8 @@ public class LatinIME extends InputMethodService implements
             sendMetaKey(ic, true, true);
         } else if (distinctMultiTouch
                 && primaryCode == LatinKeyboardView.KEYCODE_FN) {
-            setModFn(!mModFn);
+            mFnLongPressed = false;
+            onFnTapped();
             mFnKeyState.onPress();
         } else {
             mShiftKeyState.onOtherKeyPressed();
@@ -4029,7 +4409,7 @@ public class LatinIME extends InputMethodService implements
         } else if (distinctMultiTouch
                 && primaryCode == LatinKeyboardView.KEYCODE_FN) {
             if (mFnKeyState.isChording()) {
-                setModFn(false);
+                closeFnLayers();
             }
             mFnKeyState.onRelease();
         }
